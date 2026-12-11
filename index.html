@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Relevé de constats vidéo · V2 Intermarché</title>
+<meta name="description" content="Dépouillement de clips de vidéosurveillance par caméra et par jour : liste de lecture, statuts Ras ou observations, constats horodatés et export vers le tableau de synthèse Excel. Les vidéos sont lues sur l'ordinateur et ne sont envoyées nulle part.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: outil de travail sobre et précis, un banc de dépouillement
+   IDEA: la table de visionnage, un moniteur et sa main courante horodatée
+   PICTURE: le lecteur lui-même, grand, avec ses repères roses sur la frise
+   COLOUR and TYPE: bleu nuit #0a2540, ciel #8fd3ff, blanc, rose signal #ff5c8a ; Hanken Grotesk
+   LAYOUT: lecteur et saisie à gauche, journal à droite ; empilés sous 1000px */
+:root{color-scheme:light dark;--bg:#0a2540;--ink:#eef6ff;--mute:#a9bfd6;--line:#2c5683;--sky:#8fd3ff;--pink:#ff5c8a;--pan:light-dark(#ffffff,#0f3156);--pk:light-dark(#14263a,#eef6ff);--pm:light-dark(#566779,#a9bfd6);--pl:light-dark(#dbe3ec,#2c5683);--pt:light-dark(#c2185b,#ff8fb0);--ok:#5fdca0;--okt:light-dark(#127a47,#7ee8b4);--gry:#7489a1}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Hanken Grotesk',system-ui,sans-serif;overflow-x:clip}
+button,.btn{font:inherit;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.pri{background:var(--pink);border-color:var(--pink);color:#0a2540;font-weight:700}
+:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+kbd{font:600 12px/1 'Hanken Grotesk',sans-serif;padding:3px 6px;border-radius:5px;border:1px solid currentColor;opacity:.75;white-space:nowrap}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--pink);margin:0}
+select{font:inherit;font-size:16px;min-height:44px;border-radius:8px;padding:0 8px;background:var(--pan);color:var(--pk);border:1px solid var(--pl)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--pl)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--pm);font-size:13px;white-space:normal}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body class="locked"><script>try{if(localStorage.getItem('releve-constats-intermarche-v2-session'))document.body.classList.remove('locked')}catch(e){}</script>
+
+<style>
+body.locked .top,body.locked main{display:none}
+body:not(.locked) .lg{display:none}
+.lg{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px 16px}
+.lgc{width:min(400px,100%);display:grid;gap:18px}
+.lgc svg{width:120px;height:auto}
+.lgc h1{font-weight:300;font-size:clamp(30px,6vw,40px);line-height:1.05;margin:0;text-wrap:balance}
+.lgc>p{margin:0;color:var(--mute);font-size:14px}
+.lgf{background:var(--pan);color:var(--pk);border-radius:16px;padding:20px;display:grid;gap:14px;border-top:6px solid var(--pink)}
+.lgf label{display:grid;gap:6px;font-size:14px;color:var(--pm)}
+.lgf input{font:inherit;font-size:17px;min-height:48px;padding:0 12px;border-radius:10px;border:1px solid var(--pl);background:transparent;color:var(--pk);width:100%}
+.lgf input[type=password]{letter-spacing:.3em}
+.lgf .pri{min-height:48px;font-size:17px}
+.lerr{margin:0;color:var(--pt);font-weight:600;font-size:15px}
+.lerr:empty{display:none}
+</style>
+<section class="lg" id="login" aria-label="Connexion">
+  <div class="lgc">
+    <svg viewBox="0 0 160 112" aria-hidden="true">
+      <rect x="8" y="6" width="144" height="80" rx="8" fill="#17497a" stroke="#8fd3ff" stroke-opacity=".5"/>
+      <rect x="22" y="22" width="30" height="52" rx="2" fill="#8fd3ff" opacity=".35"/><rect x="60" y="30" width="40" height="44" rx="2" fill="#8fd3ff" opacity=".55"/><rect x="108" y="18" width="30" height="56" rx="2" fill="#8fd3ff" opacity=".35"/>
+      <rect x="8" y="98" width="144" height="5" rx="2.5" fill="#2c5683"/>
+      <rect x="34" y="92" width="4" height="16" rx="2" fill="#ff5c8a"/><rect x="70" y="92" width="4" height="16" rx="2" fill="#ff5c8a"/><rect x="128" y="92" width="4" height="16" rx="2" fill="#ff5c8a"/>
+      <circle cx="98" cy="100.5" r="7" fill="#8fd3ff"/>
+    </svg>
+    <h1>Relevé de constats vidéo</h1>
+    <p>Version 2 · dépouillement des clips de vidéosurveillance Intermarché. Connectez-vous pour accéder à l'application.</p>
+    <form class="lgf" id="lform" novalidate>
+      <label>Nom d'utilisateur<input id="lu" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+      <label>Code PIN<input id="lp" name="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="current-password" required></label>
+      <p class="lerr" id="lerr" role="alert"></p>
+      <button class="pri" type="submit">Se connecter</button>
+    </form>
+  </div>
+</section>
+
+<style>
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;padding:18px max(3vw,16px) 8px;max-width:1320px;margin:0 auto}
+.v2{display:inline-block;vertical-align:middle;margin-left:8px;padding:3px 10px;border:1px solid var(--sky);border-radius:999px;color:var(--sky);font-size:13px;font-weight:700;letter-spacing:0}
+.top h1{font-weight:300;font-size:clamp(28px,3.4vw,36px);line-height:1.05;margin:0;text-wrap:balance}
+.top p{margin:0;color:var(--mute);font-size:14px;flex:1 1 280px}
+.who{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.me{display:inline-flex;align-items:center;gap:8px;font-weight:600;margin-right:4px}
+.av{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--sky);color:#0a2540;font-weight:700}
+.me i{font-style:normal;font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px;border:1px solid var(--sky);color:var(--sky)}
+</style>
+<header class="top">
+  <h1>Relevé de constats vidéo<span class="v2">V2 · Intermarché</span></h1>
+  <p>Les clips sont lus sur cet ordinateur et ne sont envoyés nulle part. Statuts et constats restent dans ce navigateur jusqu'à l'export.</p>
+  <label class="btn pri" for="files" tabindex="0">Ajouter des clips</label>
+  <input type="file" id="files" multiple accept="video/*,.mp4,.m4v,.webm,.mov,.mkv,.avi,.dav,.264,.asf" hidden>
+  <label class="btn" for="dir" tabindex="0">Ajouter un dossier</label>
+  <input type="file" id="dir" webkitdirectory multiple hidden>
+  <div class="who">
+    <span class="me"><span class="av" id="meAv" aria-hidden="true"></span><span id="meName"></span><i id="meRole" hidden>admin</i></span>
+    <button id="accBtn" hidden>Comptes</button>
+    <button id="logout">Déconnexion</button>
+  </div>
+</header>
+
+<style>
+.wrap{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;padding:8px max(3vw,16px) 48px;max-width:1320px;margin:0 auto;align-items:start}
+@media(max-width:1000px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.stage{position:relative;aspect-ratio:16/9;background:#061a2e;border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+.stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:none;background:#000;cursor:pointer}
+.stage.on video{display:block}.stage.on .drop{display:none}
+.drop{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:10px;text-align:center;padding:20px;transition:background .2s}
+.drop.over{background:#0f3156}
+.drop svg{width:clamp(90px,16vw,170px);height:auto}
+.drop b{font-size:clamp(20px,2.4vw,26px);font-weight:600}
+.drop span{color:var(--mute);font-size:14px;max-width:52ch}
+.drop p{margin:4px 0 0;color:var(--sky);font-size:14px;max-width:52ch}
+.err{position:absolute;left:12px;right:12px;bottom:12px;background:#3a0f22;color:#fff;border:1px solid var(--pink);border-radius:10px;padding:10px 14px;font-size:14px;margin:0}
+</style>
+<main class="wrap">
+<section aria-label="Lecteur">
+<style>
+.ch{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px;margin:0 0 10px}
+.ch b{font-size:20px;font-weight:600;overflow-wrap:anywhere}
+.ch span{color:var(--mute);font-size:14px}
+.stage.over{outline:2px dashed var(--sky);outline-offset:3px}
+</style>
+  <div class="ch"><b id="cName">Aucun clip</b><span id="cMeta"></span></div>
+  <div class="stage" id="stage">
+    <video id="vid" playsinline preload="metadata"></video>
+    <div class="drop" id="drop">
+      <svg viewBox="0 0 160 112" aria-hidden="true">
+        <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#17497a"/><stop offset="1" stop-color="#0c2c4c"/></linearGradient></defs>
+        <rect x="8" y="6" width="144" height="80" rx="8" fill="url(#g)" stroke="#8fd3ff" stroke-opacity=".5"/>
+        <rect x="22" y="22" width="30" height="52" rx="2" fill="#8fd3ff" opacity=".35"/>
+        <rect x="60" y="30" width="40" height="44" rx="2" fill="#8fd3ff" opacity=".55"/>
+        <rect x="108" y="18" width="30" height="56" rx="2" fill="#8fd3ff" opacity=".35"/>
+        <path d="M14 74h132" stroke="#8fd3ff" stroke-opacity=".6"/>
+        <rect x="8" y="98" width="144" height="5" rx="2.5" fill="#2c5683"/>
+        <rect x="34" y="92" width="4" height="16" rx="2" fill="#ff5c8a"/><rect x="70" y="92" width="4" height="16" rx="2" fill="#ff5c8a"/><rect x="128" y="92" width="4" height="16" rx="2" fill="#ff5c8a"/>
+        <circle cx="98" cy="100.5" r="7" fill="#8fd3ff"/>
+      </svg>
+      <b>Déposez ici les clips d'une caméra</b>
+      <span>Plusieurs fichiers ou un dossier entier, ou « Ajouter des clips » / « Ajouter un dossier ». Les noms au format Event20261025125827034 donnent la date, l'heure de début et la caméra. Le navigateur lit le MP4, le WebM et le MOV en H.264 ; les exports propriétaires (.dav, .264…) sont à convertir d'abord en MP4.</span>
+      <p id="resume" hidden></p>
+    </div>
+    <p class="err" id="err" hidden>Ce fichier n'est pas lisible par le navigateur. C'est fréquent avec les exports de vidéosurveillance (.dav, .264, certains .avi) : convertissez-le en MP4 (H.264), par exemple avec le lecteur fourni avec l'export, VLC ou HandBrake, puis rechargez-le.</p>
+  </div>
+
+<style>
+.bar{position:relative;height:44px;margin-top:8px}
+.bar input{position:absolute;inset:0;width:100%;height:44px;margin:0;appearance:none;-webkit-appearance:none;background:transparent;cursor:pointer}
+.bar input::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--line)}
+.bar input::-moz-range-track{height:6px;border-radius:3px;background:var(--line)}
+.bar input::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--sky);margin-top:-6px;border:0}
+.bar input::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:var(--sky)}
+.marks{position:absolute;left:9px;right:9px;top:0;height:20px;pointer-events:none}
+.mk{position:absolute;top:4px;width:4px;min-height:0;height:14px;padding:0;border:0;border-radius:2px;background:var(--pink);transform:translateX(-2px);pointer-events:auto}
+.ctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.now{display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px 28px;flex:1 1 100%;margin-bottom:4px}
+.now>div{font-weight:300;font-size:clamp(30px,3.8vw,42px);font-variant-numeric:tabular-nums;line-height:1;white-space:nowrap}
+.now small{display:block;font-size:13px;color:var(--mute);font-weight:400;margin-top:6px;white-space:normal}
+.now .hx{color:var(--sky)}
+.spd{display:flex;align-items:center;gap:10px;padding:0 4px 0 12px;border:1px solid var(--line);border-radius:10px;min-height:44px}
+.rs{width:clamp(150px,16vw,200px)}
+.rs input{display:block;width:100%;height:26px;margin:0;appearance:none;-webkit-appearance:none;background:transparent;cursor:pointer}
+.rs input::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:var(--line)}
+.rs input::-moz-range-track{height:4px;border-radius:2px;background:var(--line)}
+.rs input::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--sky);margin-top:-6px;border:0}
+.rs input::-moz-range-thumb{width:16px;height:16px;border:0;border-radius:50%;background:var(--sky)}
+.ticks{position:relative;height:16px;font-size:13px;line-height:1;color:var(--mute)}
+.ticks span{position:absolute;top:0;left:calc(8px + (100% - 16px) * var(--p));transform:translateX(-50%);white-space:nowrap}
+.rv{min-width:64px;min-height:36px;padding:0 10px;font-variant-numeric:tabular-nums;font-weight:700;background:var(--sky);color:#0a2540;border-color:var(--sky)}
+.rv.off{background:transparent;color:var(--ink);border-color:transparent;font-weight:600;cursor:default}
+.play{width:56px;padding:0;background:var(--sky);color:#0a2540;border-color:var(--sky)}
+</style>
+  <div class="bar">
+    <input type="range" id="seek" min="0" max="0" step="0.1" value="0" aria-label="Position dans la vidéo">
+    <div class="marks" id="marks"></div>
+  </div>
+  <div class="ctl" id="ctl">
+    <div class="now">
+      <div><span id="tnow">00:00:00.0</span><small id="tdur">Aucune vidéo chargée</small></div>
+      <div class="hx" id="hxw" hidden><span id="hx">--:--:--</span><small>heure exacte</small></div>
+    </div>
+    <button data-s="-30">−30 s</button><button data-s="-5">−5 s</button>
+    <button class="play" id="pp" aria-label="Lecture"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path id="ppi" d="M7 4l13 8-13 8z" fill="currentColor"/></svg></button>
+    <button data-s="5">+5 s</button><button data-s="30">+30 s</button>
+    <div class="spd">
+      <div class="rs">
+        <input type="range" id="rate" min="0" max="1000" step="1" value="250" aria-label="Vitesse de lecture">
+        <div class="ticks" aria-hidden="true"><span style="--p:0">×0,5</span><span style="--p:.25">×1</span><span style="--p:.5">×2</span><span style="--p:.75">×4</span><span style="--p:1">×8</span></div>
+      </div>
+      <button id="rateV" class="rv off" title="Revenir à la vitesse normale (×1)">×1</button>
+    </div>
+  </div>
+
+<style>
+.nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px}
+.ras{min-height:48px;padding:0 18px;background:var(--ok);border-color:var(--ok);color:#0a2540;font-weight:700}
+.chain{display:flex;align-items:center;gap:8px;min-height:44px;font-size:14px;color:var(--mute)}
+.cpos{margin-left:auto;color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+</style>
+  <div class="nav">
+    <button id="prevC" title="Clip précédent (Page précédente ou Alt+←)">‹ Clip précédent</button>
+    <button id="rasN" class="ras" title="Noter Ras et passer au clip suivant">Ras + clip suivant <kbd>R</kbd></button>
+    <button id="nextC" title="Clip suivant (Page suivante ou Alt+→)">Clip suivant ›</button>
+    <label class="chain"><input type="checkbox" id="oChain"> Enchaîner à la fin du clip</label>
+    <span class="cpos" id="cpos"></span>
+  </div>
+
+<style>
+.qb{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:16px}
+.qlab{font-size:13px;color:var(--mute);margin-right:2px}
+#qchips{display:contents}
+.chipw{display:inline-flex;align-items:center;max-width:100%;border:1px solid var(--line);border-radius:999px;transition:background .15s}
+.chipw:hover{background:#0f3156}
+.chip{min-height:42px;padding:0 4px 0 7px;border:0;border-radius:999px 0 0 999px;max-width:100%;transition:color .15s}
+.chip b{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:var(--pink);color:#0a2540;font-size:13px;font-weight:700}
+.chip span{overflow:hidden;text-overflow:ellipsis;max-width:24ch}
+.chx{min-height:42px;width:30px;padding:0;border:0;border-radius:0 999px 999px 0;color:var(--mute);opacity:.6}
+.chx:hover,.chx:focus-visible{opacity:1;color:var(--pink)}
+.chipw.hit{background:var(--pink)}.chipw.hit .chip,.chipw.hit .chx{color:#0a2540}.chipw.hit .chip b{background:#0a2540;color:var(--pink)}
+.qmw{position:relative}
+.qmore{border-radius:999px;gap:8px}
+.qmore[aria-expanded=true]{background:#0f3156;border-color:var(--sky)}
+.qmore svg{transition:transform .15s}.qmore[aria-expanded=true] svg{transform:rotate(180deg)}
+.qmenu{position:absolute;top:calc(100% + 6px);left:0;z-index:6;min-width:260px;width:max-content;max-width:min(420px,calc(100vw - 32px));max-height:min(360px,60vh);overflow:auto;padding:6px;border-radius:12px;border:1px solid var(--pl);background:var(--pan);color:var(--pk);box-shadow:0 16px 40px #0008}
+.qmenu.r{left:auto;right:0}
+.qmi{display:flex;align-items:center;gap:2px;border-radius:8px}
+.qmi:hover{background:light-dark(#eef3f8,#153a61)}
+.qmb{flex:1;justify-content:flex-start;min-height:42px;padding:0 10px;border:0;text-align:left;white-space:normal;line-height:1.3;color:var(--pk)}
+.qmi .chx{min-height:38px;width:38px;border-radius:8px;color:var(--pm)}
+.qnone{color:var(--mute);font-size:14px}
+.qe{margin-left:auto;border-radius:999px;color:var(--sky)}
+</style>
+  <div class="qb" aria-label="Constats rapides">
+    <span class="qlab">Constats rapides</span>
+    <div id="qchips"></div>
+    <div class="qmw" id="qmw" hidden>
+      <button id="qmore" class="qmore" aria-haspopup="true" aria-expanded="false" aria-controls="qmenu"><span>Plus de raccourcis</span><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <div class="qmenu" id="qmenu" role="menu" aria-label="Autres constats rapides" hidden></div>
+    </div>
+    <button id="qedit" class="qe" title="Ajouter, modifier, supprimer ou réordonner les raccourcis"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Éditer les raccourcis</button>
+  </div>
+
+<style>
+.ed{margin-top:12px;background:var(--pan);color:var(--pk);border-radius:14px;padding:14px 16px 10px;border-left:6px solid var(--pink)}
+.edh{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:14px;color:var(--pm)}
+.edh b{font-size:24px;color:var(--pk);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.edh #capX{display:inline-flex;align-items:center;gap:8px}
+.edh button{margin-left:auto;border-color:var(--pl);min-height:38px;font-size:14px}
+.ed textarea{display:block;width:100%;margin:10px 0;font:inherit;font-size:17px;padding:10px 12px;border-radius:10px;border:1px solid var(--pl);background:transparent;color:inherit;resize:vertical;min-height:92px}
+.edf{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;font-size:14px;color:var(--pm)}
+.edf label{display:flex;align-items:center;gap:8px;min-height:44px}
+.edf .sp{flex:1}
+.edf button{border-color:var(--pl);color:var(--pk)}
+.edf .pri{color:#0a2540}
+.edf button[disabled]{opacity:.4;cursor:default}
+.keys{color:var(--mute);font-size:13px;margin:12px 0 0;line-height:2}
+</style>
+  <div class="ed">
+    <div class="edh"><span id="capL">Nouveau constat à</span> <b id="capT">—</b> <span id="capX" hidden>· heure exacte <b id="capH"></b></span><button id="recap">Prendre l'instant affiché</button></div>
+    <textarea id="txt" rows="3" aria-label="Constat" placeholder="Pendant la lecture, appuyez sur Entrée ou cliquez ici : le clip se met en pause, l'instant est figé et vous écrivez librement. Maj+Entrée pour aller à la ligne."></textarea>
+    <div class="edf">
+      <label><input type="checkbox" id="oPause"> Pause pendant la saisie</label>
+      <label><input type="checkbox" id="oResume"> Relancer après l'enregistrement</label>
+      <label title="Décale l'horodatage en arrière pour compenser le temps de réaction">Recul <select id="oBack"><option value="0">0 s</option><option value="2">2 s</option><option value="5">5 s</option></select></label>
+      <span class="sp"></span>
+      <button id="toQuick" type="button" title="Ajouter ce texte à la liste des constats rapides" disabled>+ Mettre en raccourci</button>
+      <button id="cancel">Annuler <kbd>Échap</kbd></button>
+      <button id="ok" class="pri">Enregistrer <kbd>Entrée</kbd></button>
+    </div>
+  </div>
+  <p class="keys"><kbd>Entrée</kbd> ou <kbd>N</kbd> nouveau constat · <kbd>Espace</kbd> lecture ou pause · <kbd>←</kbd> <kbd>→</kbd> 5 s, avec <kbd>Maj</kbd> 30 s · <kbd>,</kbd> <kbd>.</kbd> image par image · <kbd>+</kbd> <kbd>−</kbd> vitesse · <kbd>1</kbd> à <kbd>9</kbd> constats rapides · <kbd>R</kbd> Ras + clip suivant · <kbd>Pg↓</kbd> ou <kbd>Alt</kbd>+<kbd>→</kbd> clip suivant · <kbd>Pg↑</kbd> ou <kbd>Alt</kbd>+<kbd>←</kbd> clip précédent</p>
+</section>
+
+<style>
+.log{background:var(--pan);color:var(--pk);border-radius:14px;padding:16px}
+.lh{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.lh h2{margin:0 auto 0 0;font-size:24px;font-weight:600;line-height:1.1}
+.lh button{border-color:var(--pl)}
+.vn{margin:6px 0 0;color:var(--pm);font-size:13px;overflow-wrap:anywhere}
+.cal{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;align-items:end;margin:12px 0;padding:12px;border:1px dashed var(--pl);border-radius:10px;font-size:13px}
+.cal label{display:grid;gap:4px;color:var(--pm)}
+.cal input{font:inherit;font-size:16px;min-height:44px;padding:0 10px;border-radius:8px;border:1px solid var(--pl);background:transparent;color:var(--pk);width:100%}
+.cal input[aria-invalid=true]{border-color:var(--pink);box-shadow:0 0 0 1px var(--pink)}
+.cal p{grid-column:1/-1;color:var(--pm);margin:0}
+.tbl{overflow:auto}
+@media(min-width:1001px){.tbl{max-height:calc(100vh - 330px);min-height:180px}}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--pm);font-weight:600;padding:6px;border-bottom:1px solid var(--pl);white-space:nowrap}
+td{padding:6px;border-bottom:1px solid var(--pl);vertical-align:top}
+td.tx{white-space:pre-wrap;overflow-wrap:anywhere}
+td.hc{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--pm)}
+.tc{min-height:36px;padding:0 8px;font-variant-numeric:tabular-nums;color:var(--pt);border-color:var(--pl);font-weight:600}
+.act{white-space:nowrap}.act button{display:flex;min-height:32px;padding:0 8px;font-size:13px;border:0;color:var(--pm);text-decoration:underline}
+@media(max-width:600px){.act button{display:inline-flex;min-height:40px}}
+.empty{color:var(--pm);font-size:15px;margin:14px 2px}
+.wipe{margin-top:14px;border:0;color:var(--pm);font-size:13px;text-decoration:underline;padding:0 4px;white-space:normal}
+.wipe.arm{color:#fff;background:#b3184a;text-decoration:none;padding:0 14px}
+</style>
+<style>
+.side{display:grid;gap:16px}
+.pc{margin:8px 0 6px;font-size:14px;color:var(--pm)}
+.c-ras{color:var(--okt);font-weight:600}.c-obs{color:var(--pt);font-weight:600}
+.pbar{display:flex;height:6px;border-radius:3px;background:var(--pl);overflow:hidden;margin:0 0 10px}
+.pbar i{display:block;height:100%}.b-ras{background:var(--ok)}.b-obs{background:var(--pink)}
+#plwrap{border-radius:10px}#plwrap.over{outline:2px dashed var(--sky);outline-offset:2px}
+.pl{list-style:none;margin:0;padding:0;max-height:min(44vh,440px);overflow:auto;border-top:1px solid var(--pl)}
+.pg{position:sticky;top:0;z-index:1;background:var(--pan);padding:8px 4px 4px;font-size:13px;font-weight:700;border-bottom:1px solid var(--pl)}
+.pg span{font-weight:400;color:var(--pm)}
+.pi{width:100%;min-height:40px;justify-content:flex-start;gap:10px;padding:0 8px;border:0;border-radius:8px;color:var(--pk);font-variant-numeric:tabular-nums}
+.pi:hover{background:light-dark(#eef3f8,#153a61)}
+.pi.cur{background:light-dark(#e3f3ff,#17497a);box-shadow:inset 3px 0 0 var(--sky)}
+.pi.off{opacity:.5}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--gry);flex:none}
+.st-ras .dot,.dot.st-ras{background:var(--ok)}.st-obs .dot,.dot.st-obs{background:var(--pink)}
+.pt{font-weight:600}.pd{color:var(--pm);font-size:14px}
+.pdisc{font-size:12px;font-weight:700;color:#0a2540;background:#ffd37a;border-radius:999px;padding:2px 8px}
+.pn{margin-left:auto;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--pink);color:#0a2540;font-size:12px;font-weight:700;display:inline-grid;place-items:center}
+.pr{margin-left:auto;font-size:12px;font-weight:700;color:var(--okt)}
+.cst{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 0;font-size:14px;color:var(--pm)}
+.lnk{min-height:32px;padding:0 6px;border:0;color:var(--pm);font-size:13px;text-decoration:underline}
+.cal3{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}
+.side .tbl{max-height:300px;min-height:0}
+.obs{margin-top:12px;padding:10px 12px;border-radius:10px;background:light-dark(#f3f6fa,#0b2948);font-size:14px}
+.obs span{display:block;margin-bottom:4px;font-size:13px;color:var(--pm)}
+.obs p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.obs p.none{color:var(--pm);font-style:italic}
+.chk{display:flex;align-items:center;gap:8px;min-height:44px;font-size:14px}
+.xb{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.xb button{border-color:var(--pl);white-space:normal;line-height:1.2}
+.xb .pri{border-color:var(--pink)}
+.xh{margin:10px 0 0;font-size:13px;color:var(--pm)}
+</style>
+<aside class="side">
+<section class="log" aria-label="Clips">
+  <div class="lh"><h2>Clips</h2><select id="camf" aria-label="Caméra affichée"></select></div>
+  <p class="pc" id="pcount"></p>
+  <div class="pbar" id="pbar" aria-hidden="true" hidden></div>
+  <div id="plwrap"><ol class="pl" id="plist"></ol>
+  <p class="empty" id="pempty">Aucun clip chargé. Ajoutez les fichiers d'une caméra ou un dossier entier, ou déposez-les ici.</p></div>
+  <button class="wipe" id="clear" hidden>Vider la liste des clips</button>
+</section>
+<section class="log" aria-label="Constats du clip">
+  <div class="lh"><h2 id="cnt">Constats du clip</h2></div>
+  <p class="cst"><i class="dot" id="stDot" aria-hidden="true"></i><span id="stL"></span><button class="lnk" id="unras" hidden>Retirer Ras</button></p>
+  <div class="cal cal3">
+    <label>Caméra<input id="ccam" type="number" inputmode="numeric" min="0" max="999"></label>
+    <label>Date<input id="cdate" type="date"></label>
+    <label>Heure de début<input id="cstart" placeholder="hh:mm:ss" autocomplete="off" spellcheck="false"></label>
+    <p id="cinfo"></p>
+  </div>
+  <div class="tbl">
+    <table class="stack"><thead><tr><th>Timecode</th><th>Heure exacte</th><th>Constat</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+  </div>
+  <p class="empty" id="empty">Aucun constat sur ce clip. Entrée pour écrire, 1 à 9 pour un constat rapide, R pour Ras et clip suivant.</p>
+  <div class="obs"><span>Cellule Observations</span><p id="obsv"></p></div>
+  <button class="wipe" id="wipe" hidden>Effacer les constats de ce clip</button>
+</section>
+<section class="log" aria-label="Export">
+  <div class="lh"><h2>Export</h2></div>
+  <label class="chk"><input type="checkbox" id="oObsTs"> Inclure l'horodatage dans la cellule Observations</label>
+  <div class="xb">
+    <button id="cpS" class="pri">Copier pour Excel (Synthèse)</button>
+    <button id="xlS">Exporter Synthèse Intermarché (.xlsx)</button>
+    <button id="xlD">Exporter Détaillé (.xlsx)</button>
+  </div>
+  <p class="xh">Portée : <b id="scopeL"></b>. Synthèse : 1 ligne par clip, une feuille par caméra, colonnes du tableau existant. Détaillé : 1 ligne par constat. La copie prend les lignes d'une caméra, sans en-tête et dans l'ordre chronologique, à coller sous l'en-tête de cette caméra.</p>
+</section>
+</aside>
+</main>
+
+<style>
+.qd{width:min(680px,calc(100vw - 24px));max-height:calc(100dvh - 32px);padding:0;border:0;border-radius:16px;background:var(--pan);color:var(--pk);box-shadow:0 24px 70px #000a}
+.qd::backdrop{background:rgba(4,16,28,.75)}
+.qdi{padding:18px 20px 20px}
+.qdh{display:flex;align-items:center;gap:12px;margin:0 0 6px}
+.qdh h2{margin:0 auto 0 0;font-size:24px;font-weight:600;line-height:1.1}
+.qd button{border-color:var(--pl);color:var(--pk)}
+.qd .pri{color:#0a2540;border-color:var(--pink)}
+.qhint{margin:0 0 12px;color:var(--pm);font-size:14px}
+.ql{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.ql li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:start;padding:10px;border:1px solid var(--pl);border-radius:12px}
+.qn{display:grid;place-items:center;width:28px;height:28px;border-radius:14px;background:var(--pink);color:#0a2540;font-weight:700;font-size:14px;margin-top:8px}
+.qn:empty{background:transparent}
+.qf{display:grid;gap:6px}
+.qd input,.qd textarea{font:inherit;font-size:16px;width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--pl);background:transparent;color:var(--pk);resize:vertical}
+.qd input{min-height:44px}
+.qa{display:grid;grid-template-columns:44px 44px;gap:6px}
+.qa button{min-height:40px;padding:0}
+.qa button[disabled]{opacity:.35;cursor:default}
+.qa .qdel{grid-column:1/-1;color:var(--pt);font-size:14px;padding:0 8px}
+.qadd{margin-top:16px;padding:14px;border:1px dashed var(--pl);border-radius:12px;display:grid;gap:8px}
+.qadd h3{margin:0;font-size:17px;font-weight:600}
+.qadd label{display:grid;gap:4px;font-size:13px;color:var(--pm)}
+.qadd .pri{justify-self:start}
+@media(max-width:600px){.ql li{grid-template-columns:minmax(0,1fr)}.qn{margin:0}.qa{grid-template-columns:44px 44px auto}.qa .qdel{grid-column:auto}}
+</style>
+<dialog id="qdlg" class="qd" aria-labelledby="qdt">
+  <div class="qdi">
+    <form method="dialog" class="qdh"><h2 id="qdt">Constats rapides</h2><button>Fermer</button></form>
+    <p class="qhint">Un clic sur un raccourci enregistre aussitôt le constat à l'instant de la vidéo, recul compris, sans mettre en pause. Les neuf premiers s'affichent en boutons (touches 1 à 9), les suivants dans le menu « Plus de raccourcis ». Les modifications sont enregistrées au fil de la saisie.</p>
+    <p class="qhint" id="qseed" hidden>Les raccourcis proposés au départ sont des exemples : modifiez-les ou supprimez-les.</p>
+    <ol class="ql" id="qlist"></ol>
+    <p class="qhint" id="qempty" hidden>Aucun raccourci pour l'instant.</p>
+    <div class="qadd">
+      <h3>Ajouter un raccourci</h3>
+      <label>Libellé du bouton (facultatif)<input id="qnl" maxlength="40" placeholder="ex. Caisse" autocomplete="off"></label>
+      <label>Texte du constat<textarea id="qnt" rows="2" placeholder="ex. Salarié présent en caisse"></textarea></label>
+      <button id="qadd" class="pri" type="button">Ajouter</button>
+    </div>
+  </div>
+</dialog>
+
+<style>
+.al{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.al li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;padding:12px;border:1px solid var(--pl);border-radius:12px}
+.al .an{font-size:17px;font-weight:600;overflow-wrap:anywhere}.al .an span{color:var(--pm);font-size:14px;font-weight:400}
+.al select{width:100%}
+.ab{display:flex;flex-wrap:wrap;gap:6px}
+.ab button{min-height:44px;padding:0 10px;font-size:14px}
+.ab button.arm{background:#b3184a;border-color:#b3184a;color:#fff}
+.ab button[disabled]{opacity:.35;cursor:default}
+.ab .qdel{color:var(--pt)}
+.aadd{margin-top:16px;padding:14px;border:1px dashed var(--pl);border-radius:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;align-items:end}
+.aadd h3{grid-column:1/-1;margin:0;font-size:17px;font-weight:600}
+.aadd label{display:grid;gap:4px;font-size:13px;color:var(--pm)}
+.aadd select{width:100%}
+.amsg{margin:12px 0 0;font-size:15px;font-weight:600;color:var(--pt)}.amsg.ok{color:var(--pk)}.amsg:empty{display:none}
+@media(max-width:600px){.al li{grid-template-columns:minmax(0,1fr)}}
+</style>
+<dialog id="accdlg" class="qd" aria-labelledby="acct">
+  <div class="qdi">
+    <form method="dialog" class="qdh"><h2 id="acct">Comptes utilisateurs</h2><button>Fermer</button></form>
+    <p class="qhint">Les comptes sont propres à ce navigateur ; les codes PIN n'y sont jamais enregistrés en clair. Un code PIN compte de 4 à 8 chiffres.</p>
+    <ul class="al" id="acclist"></ul>
+    <form class="aadd" id="accform" novalidate>
+      <h3>Ajouter un compte</h3>
+      <label>Nom d'utilisateur<input id="anm" maxlength="30" autocomplete="off" autocapitalize="words" spellcheck="false"></label>
+      <label>Code PIN<input id="apn" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="new-password"></label>
+      <label>Rôle<select id="arl"><option value="user">Utilisateur</option><option value="admin">Administrateur</option></select></label>
+      <button class="pri" type="submit">Ajouter</button>
+    </form>
+    <p class="amsg" id="accmsg" role="status"></p>
+  </div>
+</dialog>
+
+<style>
+.toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,calc(100% + 40px));background:#eef6ff;color:#0a2540;border-radius:12px;padding:8px 8px 8px 16px;display:flex;gap:12px;align-items:center;box-shadow:0 8px 30px #0007;transition:transform .25s;max-width:calc(100vw - 24px);font-size:15px;z-index:9}
+.toast.on{transform:translate(-50%,0)}
+.toast button{border-color:#0a2540;color:#0a2540;font-weight:700}
+</style>
+<div class="toast" id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button id="tbtn" hidden>Annuler</button></div>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js" onerror="var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';document.head.appendChild(s)"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const v=$('vid'),txt=$('txt'),stage=$('stage'),seek=$('seek'),rateEl=$('rate');
+const KEY='releve-constats-intermarche-v2',SKEY='releve-constats-intermarche-v2-session';
+const RMIN=0.5,RMAX=8,STEPS=[0.5,0.75,1,1.25,1.5,1.75,2,2.5,3,4,5,6,8];
+const GAP=1; /* tolérance (s) avant de compter une discontinuité, pour absorber les arrondis */
+const PLAY='M7 4l13 8-13 8z',PAUSE='M6 4h4v16H6zM14 4h4v16h-4z';
+let S={clips:{},opts:{pause:true,resume:true,back:0,rate:1,camf:'all',obsTs:false,chain:false},last:null,quick:null,qseed:false,accounts:null};
+try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&o.clips){S.clips=o.clips;S.opts=Object.assign(S.opts,o.opts||{});S.last=o.last||null;if(Array.isArray(o.quick))S.quick=o.quick;S.qseed=!!o.qseed;if(Array.isArray(o.accounts))S.accounts=o.accounts}}catch(e){}
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const SEED=['FZ','TG','ACV','ACN','JF','gestion flux','panier','débloque la caisse','article sans code barre','caisse cash','caisse centrale'];
+if(!Array.isArray(S.quick)){S.quick=SEED.map((text,i)=>({id:'q'+i+Date.now().toString(36),label:'',text}));S.qseed=true}
+const files=new Map(); /* clé du clip -> File (le temps de la session) */
+let cur=S.last&&S.clips[S.last]?S.last:null,pending=null,editing=null,drag=false,tt=null,wipeT=null,clearT=null,wantPlay=false,order=[],A=null;
+const cv=()=>cur?S.clips[cur]:null;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const p2=n=>String(n).padStart(2,'0');
+const fmt=(t,dec=true)=>{t=Math.max(0,+t||0);const ds=Math.floor(t*10+1e-6),h=Math.floor(ds/36000),m=Math.floor(ds%36000/600),s=Math.floor(ds%600/10);return p2(h)+':'+p2(m)+':'+p2(s)+(dec?'.'+ds%10:'')};
+const mmss=t=>{t=Math.max(0,Math.round(+t||0));return p2(Math.floor(t/60))+':'+p2(t%60)};
+const hms=t=>fmt(((Math.floor(t)%86400)+86400)%86400,false);
+const has=x=>x!=null&&isFinite(x);
+const endOf=c=>has(c.start)&&has(c.dur)?Math.round(c.start+c.dur):null;
+const clockOf=(c,t)=>c&&has(c.start)?hms(c.start+t):'';
+const frDate=d=>{const p=(d||'').split('-');return p.length===3?p[2]+'/'+p[1]+'/'+p[0]:''};
+const baseName=n=>String(n).replace(/\.[^.]+$/,'');
+const camLabel=c=>c.cam==null?'Sans numéro':'Caméra '+c.cam;
+const camKey=c=>c.cam==null?'none':String(c.cam);
+const st=c=>c.notes.length?'obs':c.ras?'ras':'none';
+const ST_L={none:'Non visionné',ras:'Ras',obs:'Avec observations'};
+const hasVid=()=>!!v.getAttribute('src')&&v.readyState>0;
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
+const plural=(n,w)=>n+' '+w+(n>1?'s':'');
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const short=s=>s.length>40?s.slice(0,39)+'…':s;
+/* Nom « Event20261025125827034 » : date, heure de début, caméra (3 derniers chiffres) */
+const parseName=n=>{
+  const m=/Event(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})(\d{3})/i.exec(n);if(!m)return null;
+  const M=+m[2],D=+m[3],h=+m[4],mi=+m[5],s=+m[6];
+  if(M<1||M>12||D<1||D>31||h>23||mi>59||s>59)return null;
+  return {date:m[1]+'-'+m[2]+'-'+m[3],start:h*3600+mi*60+s,cam:+m[7]};
+};
+const parseClock=raw=>{
+  const s=String(raw).trim().toLowerCase();if(!s)return null;
+  if(!/^[\d\s:h.'ms,in]+$/.test(s))return null;
+  let g=s.match(/\d+/g);if(!g||g.length>4)return null;
+  if(g.length===1&&g[0].length>2){const d=g[0];if(d.length>6)return null;g=d.length<=4?[d.slice(0,-2),d.slice(-2)]:[d.slice(0,-4),d.slice(-4,-2),d.slice(-2)]}
+  const h=+g[0],m=+(g[1]||0),sec=+(g[2]||0);
+  if(g[0].length>2||h>23||m>59||sec>59)return null;
+  return h*3600+m*60+sec;
+};
+const absOf=c=>{if(!c||!has(c.start))return null;const p=(c.date||'').split('-').map(Number);return (p.length===3&&p[0]?Date.UTC(p[0],p[1]-1,p[2])/1000:0)+c.start};
+const cmp=(a,b)=>{const x=absOf(a),y=absOf(b);if(x!=null&&y!=null&&x!==y)return x-y;if(x==null&&y!=null)return 1;if(y==null&&x!=null)return -1;return a.name.localeCompare(b.name,'fr',{numeric:true})};
+const inScope=c=>S.opts.camf==='all'||camKey(c)===S.opts.camf;
+
+/* Regroupement par caméra, tri chronologique et discontinuités (clip suivant de la même caméra) */
+function analyse(){
+  const groups=new Map();
+  for(const c of Object.values(S.clips)){const g=camKey(c);if(!groups.has(g))groups.set(g,[]);groups.get(g).push(c)}
+  const cams=[...groups.keys()].sort((a,b)=>a==='none'?1:b==='none'?-1:a-b);
+  const disc=new Map(),sorted=[];
+  for(const g of cams){
+    const L=groups.get(g).sort(cmp);
+    L.forEach((c,i)=>{const a=absOf(c),n=L[i+1];let d='';if(a!=null&&has(c.dur)){if(!n)d='Non';else{const na=absOf(n);if(na!=null)d=na-(a+c.dur)>GAP?'Oui':'Non'}}disc.set(c.key,d)});
+    sorted.push(...L);
+  }
+  return {groups,cams,disc,sorted};
+}
+function obsText(c){
+  if(!c)return '';
+  const L=c.notes.slice().sort((a,b)=>a.t-b.t);
+  if(L.length)return L.map(n=>S.opts.obsTs?(clockOf(c,n.t)||mmss(n.t))+' – '+n.text:n.text).join('\n');
+  return c.ras?'Ras':'';
+}
+
+function toast(msg,label,fn){$('tmsg').textContent=msg;const b=$('tbtn');b.hidden=!label;if(label){b.textContent=label;b.onclick=()=>{fn();$('toast').classList.remove('on')}}$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),label?7000:3500)}
+
+/* Ajout de clips : plusieurs fichiers ou un dossier */
+const VEXT=/\.(mp4|m4v|webm|mov|mkv|avi|ogv|dav|264|h264|asf|ts)$/i;
+function addFiles(list){
+  const vids=[...list].filter(f=>f&&(/^video\//.test(f.type)||VEXT.test(f.name)));
+  if(!vids.length){toast('Aucun fichier vidéo dans la sélection');return}
+  let added=0,back=0;
+  for(const f of vids){
+    const key=f.name+'|'+f.size;let c=S.clips[key];
+    if(!c){const p=parseName(f.name);c=S.clips[key]={key,name:f.name,size:f.size,cam:p?p.cam:null,date:p?p.date:'',start:p?p.start:null,dur:null,ras:false,notes:[],at:Date.now()};added++}else back++;
+    files.set(key,f);
+  }
+  if(S.opts.camf!=='all'&&!vids.some(f=>inScope(S.clips[f.name+'|'+f.size])))S.opts.camf='all';
+  persist();render();probeNext();
+  const a=added?plural(added,'clip')+' ajouté'+(added>1?'s':''):'',b=back?plural(back,'clip')+' repris'+(added?'':' (statuts et constats conservés)'):'';
+  toast([a,b].filter(Boolean).join(', '));
+  if(!cur||!files.has(cur)){const k=order.find(k=>files.has(k)&&st(S.clips[k])==='none')||order.find(k=>files.has(k));if(k)loadClip(k,false)}
+}
+async function filesFromDrop(dt){
+  const ents=[...(dt.items||[])].map(i=>i.webkitGetAsEntry?i.webkitGetAsEntry():null).filter(Boolean);
+  if(!ents.length)return [...(dt.files||[])];
+  const out=[];
+  const walk=async en=>{
+    if(en.isFile){try{out.push(await new Promise((ok,ko)=>en.file(ok,ko)))}catch(e){}}
+    else if(en.isDirectory){const r=en.createReader();let batch;do{batch=await new Promise((ok,ko)=>r.readEntries(ok,ko));for(const x of batch)await walk(x)}while(batch.length)}
+  };
+  for(const en of ents)await walk(en);
+  return out;
+}
+
+/* Lecture de la durée de chaque clip en arrière-plan */
+const probe=document.createElement('video');probe.preload='metadata';probe.muted=true;
+let probing=false,rq=0;
+const renderSoon=()=>{if(!rq)rq=requestAnimationFrame(()=>{rq=0;render()})};
+function probeNext(){
+  if(probing)return;
+  const k=Object.keys(S.clips).find(k=>files.has(k)&&S.clips[k].dur==null&&!S.clips[k].bad);if(!k)return;
+  probing=true;
+  const c=S.clips[k],url=URL.createObjectURL(files.get(k));let done=false,to=0;
+  const fin=d=>{
+    if(done)return;done=true;clearTimeout(to);probe.onloadedmetadata=probe.onerror=null;probe.removeAttribute('src');probe.load();URL.revokeObjectURL(url);
+    if(c.dur==null){if(d>0&&isFinite(d))c.dur=d;else c.bad=true}
+    probing=false;persist();renderSoon();probeNext();
+  };
+  to=setTimeout(()=>fin(NaN),10000);
+  probe.onloadedmetadata=()=>fin(probe.duration);probe.onerror=()=>fin(NaN);
+  probe.src=url;
+}
+
+function loadClip(key,autoplay){
+  const f=files.get(key),c=S.clips[key];if(!c)return;
+  if(!f){cur=key;S.last=key;persist();render();toast('Rechargez ce fichier ou son dossier pour le lire');return}
+  pending=null;editing=null;txt.value='';updToQuick();
+  const old=v.getAttribute('src');if(old)URL.revokeObjectURL(old);
+  cur=key;S.last=key;persist();
+  $('err').hidden=true;wantPlay=!!autoplay;
+  v.src=URL.createObjectURL(f);stage.classList.add('on');
+  showCap();render();updTime();
+  const li=$('plist').querySelector('.pi.cur');if(li)li.scrollIntoView({block:'nearest'});
+}
+function unloadVideo(){const old=v.getAttribute('src');if(old)URL.revokeObjectURL(old);v.removeAttribute('src');v.load();stage.classList.remove('on')}
+function go(delta,autoplay,quiet){
+  const ks=order.filter(k=>files.has(k));
+  if(!ks.length){if(!quiet)toast('Ajoutez des clips pour les enchaîner');return null}
+  if(txt.value.trim()){toast('Enregistrez ou annulez d\'abord le constat en cours');txt.focus();return null}
+  let i=ks.indexOf(cur);if(i<0)i=delta>0?-1:ks.length;
+  const j=i+delta;
+  if(j<0||j>=ks.length){if(!quiet)toast(j<0?'Vous êtes sur le premier clip':'Vous êtes sur le dernier clip');return null}
+  loadClip(ks[j],autoplay===undefined?!v.paused:autoplay);
+  return ks[j];
+}
+const clipShort=c=>(has(c.start)?hms(c.start):baseName(c.name))+(c.cam!=null?' · caméra '+c.cam:'');
+function rasNext(){
+  const c=cv();if(!c||!hasVid()){toast('Aucun clip en cours de lecture');return}
+  if(txt.value.trim()){toast('Enregistrez ou annulez d\'abord le constat en cours');txt.focus();return}
+  const key=cur,had=c.ras,obs=c.notes.length>0;
+  if(!obs){c.ras=true;persist()}
+  const nk=go(1,true,true);
+  if(!nk)render();
+  if(obs){toast('Clip avec observations : Ras non ajouté'+(nk?' · clip suivant':''));return}
+  toast('Ras · '+clipShort(c)+(nk?'':' · dernier clip de la liste'),'Annuler',()=>{const C=S.clips[key];if(!C)return;C.ras=had;persist();if(files.has(key))loadClip(key,false);else render()});
+}
+
+function updTime(){
+  const t=v.currentTime||0,c=cv();
+  $('tnow').textContent=fmt(t);if(!drag)seek.value=t;
+  const d=v.duration;$('tdur').textContent=hasVid()&&isFinite(d)&&d>0?'timecode · durée '+mmss(d):'Aucun clip chargé';
+  const h=hasVid()?clockOf(c,t):'';$('hxw').hidden=!h;if(h)$('hx').textContent=h;
+}
+const ppIcon=()=>{$('ppi').setAttribute('d',v.paused?PLAY:PAUSE);$('pp').setAttribute('aria-label',v.paused?'Lecture':'Pause')};
+const toggle=()=>{if(!hasVid())return;v.paused?v.play().catch(()=>{}):v.pause()};
+const seekBy=d=>{if(!hasVid())return;v.currentTime=Math.min(Math.max(0,v.currentTime+d),v.duration||0)};
+/* Curseur de vitesse logarithmique : ×1 au quart, ×2 au milieu, ×4 aux trois quarts */
+const clampRate=r=>Math.min(RMAX,Math.max(RMIN,+r||1));
+const toPos=r=>Math.round(Math.log2(clampRate(r)/RMIN)/Math.log2(RMAX/RMIN)*1000);
+const fromPos=p=>{const r=RMIN*Math.pow(RMAX/RMIN,p/1000);return clampRate(r<2?Math.round(r*10)/10:Math.round(r*4)/4)};
+const fmtRate=r=>'×'+String(Math.round(r*100)/100).replace('.',',');
+const markRate=(thumb=true)=>{const r=clampRate(S.opts.rate);if(thumb)rateEl.value=toPos(r);const b=$('rateV');b.textContent=fmtRate(r);b.classList.toggle('off',r===1);b.setAttribute('aria-label','Vitesse '+fmtRate(r)+(r===1?'':', revenir à ×1'));rateEl.setAttribute('aria-valuetext',fmtRate(r))};
+const setRate=(r,thumb=true)=>{r=clampRate(r);S.opts.rate=r;persist();v.playbackRate=r;markRate(thumb)};
+const stepRate=dir=>{const r=clampRate(S.opts.rate),n=dir>0?STEPS.find(x=>x>r+1e-6):STEPS.slice().reverse().find(x=>x<r-1e-6);if(n!=null)setRate(n)};
+rateEl.addEventListener('input',()=>setRate(fromPos(+rateEl.value),false));
+rateEl.addEventListener('change',()=>markRate());
+
+v.addEventListener('loadedmetadata',()=>{
+  seek.max=v.duration||0;v.playbackRate=clampRate(S.opts.rate);
+  const c=cv();if(c&&isFinite(v.duration)&&v.duration>0&&!has(c.dur)){c.dur=v.duration;c.bad=false;persist()}
+  if(wantPlay){wantPlay=false;v.play().catch(()=>{})}
+  updTime();render();
+});
+v.addEventListener('error',()=>{if(!v.getAttribute('src'))return;$('err').hidden=false;stage.classList.remove('on')});
+v.addEventListener('timeupdate',updTime);v.addEventListener('seeked',updTime);
+v.addEventListener('play',ppIcon);v.addEventListener('pause',ppIcon);
+v.addEventListener('ended',()=>{if(S.opts.chain&&!txt.value.trim())go(1,true,true)});
+v.addEventListener('click',toggle);
+seek.addEventListener('input',()=>{drag=true;if(hasVid())v.currentTime=+seek.value;$('tnow').textContent=fmt(+seek.value)});
+seek.addEventListener('change',()=>{drag=false});seek.addEventListener('pointerup',()=>{drag=false});
+$('ctl').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.s)seekBy(+b.dataset.s);else if(b.id==='rateV')setRate(1);else if(b.id==='pp')toggle()});
+$('marks').addEventListener('click',e=>{const b=e.target.closest('.mk');if(b&&hasVid())v.currentTime=+b.dataset.t});
+$('prevC').onclick=()=>go(-1);$('nextC').onclick=()=>go(1);$('rasN').onclick=rasNext;
+
+/* Saisie libre */
+function capture(){
+  if(!hasVid())return;
+  pending={t:Math.max(0,v.currentTime-(S.opts.back||0)),was:!v.paused};
+  if(S.opts.pause)v.pause();
+  showCap();if(document.activeElement!==txt)txt.focus();
+}
+function showCap(){
+  const c=cv();
+  $('capL').textContent=editing?'Modification du constat à':'Nouveau constat à';
+  $('capT').textContent=pending?fmt(pending.t):'—';
+  const h=pending?clockOf(c,pending.t):'';$('capX').hidden=!h;$('capH').textContent=h;
+  $('ok').firstChild.textContent=editing?'Mettre à jour ':'Enregistrer ';
+}
+function finish(){
+  const was=pending&&pending.was;pending=null;editing=null;txt.value='';updToQuick();
+  persist();render();showCap();txt.blur();
+  if(was&&S.opts.resume&&hasVid())v.play().catch(()=>{});
+}
+function commit(){
+  const text=txt.value.trim(),c=cv();
+  if(editing){const n=c&&c.notes.find(x=>x.id===editing);if(n&&text){n.text=text;if(pending)n.t=pending.t;n.edited=Date.now()}finish();return}
+  if(!text){finish();return}
+  if(!pending||!c){toast('Chargez un clip pour horodater le constat');return}
+  c.notes.push({id:uid(),t:pending.t,text,at:Date.now()});c.ras=false;
+  finish();
+}
+txt.addEventListener('focus',()=>{if(!pending&&!editing&&hasVid())capture()});
+$('ok').onclick=commit;$('cancel').onclick=finish;
+$('recap').onclick=()=>{if(!hasVid()){toast('Chargez d\'abord un clip');return}if(!pending)pending={t:0,was:false};pending.t=v.currentTime;showCap();txt.focus()};
+
+const oP=$('oPause'),oR=$('oResume'),oB=$('oBack'),oC=$('oChain'),oT=$('oObsTs');
+oP.checked=!!S.opts.pause;oR.checked=!!S.opts.resume;oB.value=String(S.opts.back||0);oC.checked=!!S.opts.chain;oT.checked=!!S.opts.obsTs;
+oP.onchange=()=>{S.opts.pause=oP.checked;persist()};oR.onchange=()=>{S.opts.resume=oR.checked;persist()};oB.onchange=()=>{S.opts.back=+oB.value;persist()};
+oC.onchange=()=>{S.opts.chain=oC.checked;persist()};oT.onchange=()=>{S.opts.obsTs=oT.checked;persist();render()};
+
+/* Affichage */
+function render(){
+  if(S.opts.camf!=='all'&&!Object.values(S.clips).some(inScope))S.opts.camf='all';
+  A=analyse();
+  order=A.sorted.filter(inScope).map(c=>c.key);
+  renderCams();renderList();renderCounts();renderClip();
+}
+function renderCams(){
+  const L=[['all','Toutes les caméras ('+A.sorted.length+')']].concat(A.cams.map(g=>[g,(g==='none'?'Sans numéro':'Caméra '+g)+' ('+A.groups.get(g).length+')']));
+  $('camf').innerHTML=L.map(([val,lab])=>`<option value="${esc(val)}"${val===S.opts.camf?' selected':''}>${esc(lab)}</option>`).join('');
+}
+function renderList(){
+  const L=A.sorted.filter(inScope);
+  $('pempty').hidden=L.length>0;$('clear').hidden=!A.sorted.length;
+  const cnt=new Map();for(const c of L){const g=camKey(c)+'|'+(c.date||'');cnt.set(g,(cnt.get(g)||0)+1)}
+  let html='',gk=null;
+  for(const c of L){
+    const g=camKey(c)+'|'+(c.date||'');
+    if(g!==gk){gk=g;html+=`<li class="pg">${esc(camLabel(c))}${c.date?' · '+frDate(c.date):''} <span>${plural(cnt.get(g),'clip')}</span></li>`}
+    const s=st(c),ok=files.has(c.key),d=A.disc.get(c.key);
+    const tip=c.name+' · '+ST_L[s]+(d==='Oui'?' · discontinuité':'')+(ok?'':' · fichier à recharger');
+    html+=`<li><button class="pi st-${s}${c.key===cur?' cur':''}${ok?'':' off'}" data-k="${esc(c.key)}" title="${esc(tip)}"><i class="dot" aria-hidden="true"></i><span class="pt">${has(c.start)?hms(c.start):esc(short(baseName(c.name)))}</span><span class="pd">${has(c.dur)?mmss(c.dur):c.bad?'durée ?':'…'}</span>${d==='Oui'?'<span class="pdisc">Discontinuité</span>':''}${c.notes.length?`<span class="pn" aria-label="${plural(c.notes.length,'constat')}">${c.notes.length}</span>`:s==='ras'?'<span class="pr">Ras</span>':''}</button></li>`;
+  }
+  $('plist').innerHTML=html;
+}
+function renderCounts(){
+  const L=A.sorted.filter(inScope),n=L.length,r=L.filter(c=>st(c)==='ras').length,o=L.filter(c=>st(c)==='obs').length,z=n-r-o;
+  $('pcount').innerHTML=n?`<b>${plural(n,'clip')}</b> · <span class="c-ras">${r} Ras</span> · <span class="c-obs">${o} avec observations</span> · ${z} non visionné${z>1?'s':''}`:'';
+  $('pbar').hidden=!n;$('pbar').innerHTML=n?`<i class="b-ras" style="width:${(r/n*100).toFixed(2)}%"></i><i class="b-obs" style="width:${(o/n*100).toFixed(2)}%"></i>`:'';
+  $('scopeL').textContent=S.opts.camf==='all'?'toutes les caméras':S.opts.camf==='none'?'clips sans numéro de caméra':'caméra '+S.opts.camf;
+}
+function renderClip(){
+  const c=cv(),notes=c?c.notes.slice().sort((a,b)=>a.t-b.t):[],e=c?endOf(c):null;
+  $('cName').textContent=c?baseName(c.name):'Aucun clip';
+  $('cMeta').textContent=c?[camLabel(c),frDate(c.date),has(c.start)?hms(c.start)+(e!=null?' → '+hms(e):''):'',has(c.dur)?mmss(c.dur):''].filter(Boolean).join(' · '):'Ajoutez les clips d\'une caméra (fichiers ou dossier) pour commencer.';
+  const ks=order.filter(k=>files.has(k)),i=ks.indexOf(cur);
+  $('cpos').textContent=i>=0?'Clip '+(i+1)+' / '+ks.length:ks.length?plural(ks.length,'clip')+' prêt'+(ks.length>1?'s':''):'';
+  const nStored=Object.keys(S.clips).length,r=$('resume');
+  r.hidden=!(nStored&&!files.size);
+  if(nStored&&!files.size)r.textContent=plural(nStored,'clip')+' mémorisé'+(nStored>1?'s':'')+' (statuts et constats conservés). Rechargez les fichiers ou le dossier pour reprendre.';
+  const s=c?st(c):'none';
+  $('stDot').className='dot st-'+s;$('stL').textContent=c?ST_L[s]:'Aucun clip sélectionné';$('unras').hidden=!(c&&c.ras&&!c.notes.length);
+  $('cnt').textContent=c&&notes.length?plural(notes.length,'constat')+' sur ce clip':'Constats du clip';
+  for(const [id,val] of [['ccam',c&&c.cam!=null?String(c.cam):''],['cdate',c?c.date||'':''],['cstart',c&&has(c.start)?hms(c.start):'']]){
+    const el=$(id);el.disabled=!c;if(document.activeElement!==el){el.value=val;el.removeAttribute('aria-invalid')}
+  }
+  if($('cstart').getAttribute('aria-invalid')!=='true')$('cinfo').textContent=c?'Fin '+(e!=null?hms(e):'—')+' · Durée '+(has(c.dur)?mmss(c.dur):c.bad?'inconnue':'…')+' · Discontinuité : '+(A.disc.get(c.key)||'—'):'';
+  $('rows').innerHTML=notes.map(n=>`<tr data-id="${esc(n.id)}"><td><button class="tc" title="Revenir à ce passage">${fmt(n.t)}</button></td><td class="hc">${esc(clockOf(c,n.t)||'—')}</td><td class="tx">${esc(n.text)}</td><td class="act"><button data-a="e">Modifier</button><button data-a="d">Supprimer</button></td></tr>`).join('');
+  $('empty').hidden=notes.length>0||!c;$('wipe').hidden=!notes.length;
+  const ob=obsText(c);$('obsv').textContent=ob||'Vide (clip non visionné)';$('obsv').classList.toggle('none',!ob);
+  const d=v.duration;
+  $('marks').innerHTML=hasVid()&&isFinite(d)&&d>0?notes.map(n=>{const h=clockOf(c,n.t);return `<button class="mk" tabindex="-1" data-t="${n.t}" style="left:${Math.min(100,n.t/d*100).toFixed(3)}%" title="${fmt(n.t)}${h?' ('+h+')':''} : ${esc(n.text.slice(0,80))}"></button>`}).join(''):'';
+}
+
+$('plist').addEventListener('click',e=>{
+  const b=e.target.closest('.pi');if(!b)return;const k=b.dataset.k;if(k===cur&&hasVid())return;
+  if(txt.value.trim()){toast('Enregistrez ou annulez d\'abord le constat en cours');txt.focus();return}
+  loadClip(k,hasVid()&&!v.paused);
+});
+$('camf').onchange=()=>{S.opts.camf=$('camf').value;persist();render();$('camf').blur()};
+$('unras').onclick=()=>{const c=cv();if(!c)return;c.ras=false;persist();render();toast('Statut Ras retiré')};
+$('ccam').addEventListener('input',()=>{const c=cv();if(!c)return;const s=$('ccam').value.trim();c.cam=s===''?null:Math.max(0,Math.min(999,parseInt(s,10)||0));persist();render()});
+$('cdate').addEventListener('change',()=>{const c=cv();if(!c)return;c.date=$('cdate').value;persist();render()});
+$('cstart').addEventListener('input',()=>{
+  const c=cv();if(!c)return;const el=$('cstart'),raw=el.value.trim();
+  if(!raw){c.start=null;el.removeAttribute('aria-invalid')}
+  else{const t=parseClock(raw);if(t==null){el.setAttribute('aria-invalid','true');$('cinfo').textContent='Format non reconnu : saisissez par exemple 12:58:27 ou 12h58.';return}el.removeAttribute('aria-invalid');c.start=t}
+  persist();render();updTime();showCap();
+});
+$('cstart').addEventListener('blur',()=>{const c=cv();if(c&&$('cstart').getAttribute('aria-invalid')!=='true')$('cstart').value=has(c.start)?hms(c.start):''});
+
+$('rows').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const id=b.closest('tr').dataset.id,c=cv(),n=c&&c.notes.find(x=>x.id===id);if(!n)return;
+  if(b.classList.contains('tc')){if(hasVid())v.currentTime=n.t;else toast('Rechargez le clip pour revenir à ce passage');return}
+  if(b.dataset.a==='e'){editing=id;pending={t:n.t,was:false};if(hasVid()){v.pause();v.currentTime=n.t}txt.value=n.text;updToQuick();showCap();txt.focus();txt.scrollIntoView({block:'center'});return}
+  if(b.dataset.a==='d'){c.notes.splice(c.notes.indexOf(n),1);persist();render();toast('Constat supprimé','Annuler',()=>{c.notes.push(n);persist();render()})}
+});
+$('wipe').onclick=()=>{
+  const b=$('wipe'),reset=()=>{b.classList.remove('arm');b.textContent='Effacer les constats de ce clip'};
+  if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Confirmer : effacer tous les constats de ce clip';wipeT=setTimeout(reset,4000);return}
+  clearTimeout(wipeT);reset();const c=cv();if(!c)return;
+  const saved=c.notes;c.notes=[];persist();render();
+  toast('Constats effacés','Annuler',()=>{c.notes=saved;persist();render()});
+};
+$('clear').onclick=()=>{
+  const b=$('clear'),reset=()=>{b.classList.remove('arm');b.textContent='Vider la liste des clips'};
+  if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Confirmer : retirer tous les clips, statuts et constats';clearT=setTimeout(reset,4000);return}
+  clearTimeout(clearT);reset();
+  const saved=S.clips,savedF=new Map(files),savedCur=cur;
+  S.clips={};files.clear();cur=null;S.last=null;pending=null;editing=null;txt.value='';updToQuick();unloadVideo();persist();render();showCap();updTime();
+  toast('Liste vidée','Annuler',()=>{S.clips=saved;for(const [k,f] of savedF)files.set(k,f);persist();if(savedCur&&files.has(savedCur))loadClip(savedCur,false);else{cur=savedCur;render()}});
+};
+
+/* Export : Synthèse Intermarché (1 ligne par clip) et Détaillé (1 ligne par constat) */
+const XMIME='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+const SYN_H=g=>['Fichiers Caméra n° '+(g==='none'?'?':g),'Horaire','Durée minutes','Horaire + durée minutes','Discontinuité O/N','Observations'];
+const synthRow=c=>{const e=endOf(c);return [baseName(c.name),has(c.start)?hms(c.start):'',has(c.dur)?mmss(c.dur):'',e!=null?hms(e):'',A.disc.get(c.key)||'',obsText(c)]};
+const scopeCams=()=>(S.opts.camf==='all'?A.cams:[S.opts.camf]).filter(g=>A.groups.has(g));
+const scopeSlug=()=>S.opts.camf==='all'?'toutes cameras':S.opts.camf==='none'?'sans numero':'camera '+S.opts.camf;
+const HS={font:{bold:true,color:{rgb:'FFFFFF'}},fill:{fgColor:{rgb:'0A2540'}},alignment:{vertical:'center',wrapText:true}};
+const TXT=(s,wrap)=>({t:'s',v:String(s),s:{alignment:{vertical:'top',wrapText:!!wrap}}});
+const TIME=(sec,f)=>sec==null||!isFinite(sec)?{t:'s',v:'',s:{alignment:{vertical:'top'}}}:{t:'n',v:sec/86400,z:f,s:{numFmt:f,alignment:{vertical:'top'}}};
+const csvCell=x=>'"'+String(x).replace(/"/g,'""')+'"';
+const tsvCell=x=>{x=String(x);return /[\t\r\n"]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x};
+function deliver(name,data,mime){
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:mime}));a.download=name;
+  document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);toast('Téléchargement lancé : '+name);
+}
+function sheetFrom(rows,head,cols){
+  const ws={},E=XLSX.utils.encode_cell;
+  head.forEach((h,c)=>{ws[E({r:0,c})]={t:'s',v:h,s:HS}});
+  rows.forEach((r,i)=>r.forEach((cell,c)=>{ws[E({r:i+1,c})]=cell}));
+  ws['!ref']=XLSX.utils.encode_range({s:{r:0,c:0},e:{r:Math.max(1,rows.length),c:head.length-1}});
+  ws['!cols']=cols.map(w=>({wch:w}));ws['!autofilter']={ref:ws['!ref']};
+  return ws;
+}
+$('xlS').onclick=()=>{
+  A=analyse();const cams=scopeCams();
+  if(!cams.length){toast('Aucun clip à exporter');return}
+  const name='synthese '+scopeSlug()+' '+today();
+  if(!window.XLSX){
+    const out=[];for(const g of cams){out.push(SYN_H(g));for(const c of A.groups.get(g))out.push(synthRow(c));out.push([])}
+    deliver(name+'.csv','\ufeff'+out.map(r=>r.map(csvCell).join(';')).join('\r\n'),'text/csv;charset=utf-8');return;
+  }
+  const wb=XLSX.utils.book_new(),used=new Set();
+  for(const g of cams){
+    const rows=A.groups.get(g).map(c=>{const e=endOf(c);return [TXT(baseName(c.name)),TIME(has(c.start)?c.start:null,'hh:mm:ss'),TIME(has(c.dur)?Math.round(c.dur):null,'[mm]:ss'),TIME(e!=null?e%86400:null,'hh:mm:ss'),TXT(A.disc.get(c.key)||''),TXT(obsText(c),true)]});
+    let sn=(g==='none'?'Sans numéro':'Caméra '+g).slice(0,31),k=2;while(used.has(sn))sn=sn.slice(0,27)+' ('+(k++)+')';used.add(sn);
+    XLSX.utils.book_append_sheet(wb,sheetFrom(rows,SYN_H(g),[28,10,10,12,12,60]),sn);
+  }
+  deliver(name+'.xlsx',XLSX.write(wb,{bookType:'xlsx',type:'array'}),XMIME);
+};
+$('xlD').onclick=()=>{
+  A=analyse();const cams=scopeCams(),head=['Fichier','Caméra','Date','Horaire du clip','Timecode','Heure exacte','Constat','Saisi le'],rows=[];
+  for(const g of cams)for(const c of A.groups.get(g))for(const n of c.notes.slice().sort((a,b)=>a.t-b.t))rows.push([baseName(c.name),c.cam==null?'':String(c.cam),frDate(c.date),has(c.start)?hms(c.start):'',fmt(n.t),clockOf(c,n.t),n.text,new Date(n.at).toLocaleString('fr-FR')]);
+  if(!rows.length){toast('Aucun constat à exporter');return}
+  const name='constats detailles '+scopeSlug()+' '+today();
+  if(!window.XLSX){deliver(name+'.csv','\ufeff'+[head].concat(rows).map(r=>r.map(csvCell).join(';')).join('\r\n'),'text/csv;charset=utf-8');return}
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,sheetFrom(rows.map(r=>r.map((x,i)=>TXT(x,i===6))),head,[28,8,11,12,12,12,60,20]),'Constats');
+  deliver(name+'.xlsx',XLSX.write(wb,{bookType:'xlsx',type:'array'}),XMIME);
+};
+async function copyRich(html,text){
+  if(navigator.clipboard&&window.ClipboardItem&&window.isSecureContext){
+    try{await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([text],{type:'text/plain'})})]);return}catch(e){}
+  }
+  await new Promise((ok,ko)=>{
+    const h=ev=>{ev.preventDefault();ev.clipboardData.setData('text/html',html);ev.clipboardData.setData('text/plain',text)};
+    document.addEventListener('copy',h);let r=false;try{r=document.execCommand('copy')}catch(e){}
+    document.removeEventListener('copy',h);r?ok():ko();
+  });
+}
+$('cpS').onclick=async()=>{
+  A=analyse();let cams=scopeCams(),note='';
+  if(!cams.length){toast('Aucun clip à copier');return}
+  if(cams.length>1){const c=cv();cams=[c?camKey(c):cams[0]];note=' (caméra du clip en cours ; choisissez une caméra dans la liste pour une autre)'}
+  const g=cams[0],L=A.groups.get(g)||[],rows=L.map(synthRow);
+  const text=rows.map(r=>r.map(tsvCell).join('\t')).join('\r\n');
+  const html='<table>'+rows.map(r=>'<tr>'+r.map((x,i)=>'<td'+(i===2?' style="mso-number-format:\'\\@\'"':'')+'>'+esc(x).replace(/\n/g,'<br style="mso-data-placement:same-cell">')+'</td>').join('')+'</tr>').join('')+'</table>';
+  try{await copyRich(html,text);toast(plural(rows.length,'ligne')+' copiée'+(rows.length>1?'s':'')+' · '+(g==='none'?'clips sans numéro':'caméra '+g)+note)}
+  catch(e){toast('Copie refusée par le navigateur')}
+};
+
+/* Constats rapides : un clic (ou touches 1 à 9) enregistre aussitôt le constat, sans pause */
+const qdlg=$('qdlg');
+const QMAX=9,XSVG='<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+const qLabel=x=>(x.label||'').trim()||(x.text||'').trim()||'Sans texte';
+const qText=x=>(x.text||'').trim()||(x.label||'').trim();
+let menuOpen=false;
+function renderChips(){
+  const q=S.quick,more=q.length-QMAX;
+  $('qchips').innerHTML=q.length?q.slice(0,QMAX).map((x,i)=>`<span class="chipw" data-i="${i}"><button class="chip" data-i="${i}" title="${esc(qText(x))} · touche ${i+1}"><b>${i+1}</b><span>${esc(qLabel(x))}</span></button><button class="chx" data-x="${i}" title="Supprimer ce raccourci" aria-label="Supprimer le raccourci « ${esc(qLabel(x))} »">${XSVG}</button></span>`).join(''):'<span class="qnone">Aucun constat rapide : créez-en avec « Éditer les raccourcis ».</span>';
+  $('qmw').hidden=more<=0;
+  $('qmore').firstChild.textContent='Plus de raccourcis (+'+Math.max(0,more)+')';
+  if(more<=0)closeMenu();else if(menuOpen)renderMenu();
+}
+function renderMenu(){
+  $('qmenu').innerHTML=S.quick.slice(QMAX).map((x,k)=>{const i=k+QMAX;return `<div class="qmi"><button class="qmb" role="menuitem" data-i="${i}" title="${esc(qText(x))}">${esc(qLabel(x))}</button><button class="chx" data-x="${i}" title="Supprimer ce raccourci" aria-label="Supprimer le raccourci « ${esc(qLabel(x))} »">${XSVG}</button></div>`}).join('');
+}
+function openMenu(kb){
+  menuOpen=true;renderMenu();const m=$('qmenu');m.hidden=false;m.classList.remove('r');$('qmore').setAttribute('aria-expanded','true');
+  if(m.getBoundingClientRect().right>window.innerWidth-8)m.classList.add('r');
+  if(kb){const f=m.querySelector('.qmb');if(f)f.focus()}
+}
+function closeMenu(refocus){
+  if(!menuOpen)return;menuOpen=false;$('qmenu').hidden=true;$('qmore').setAttribute('aria-expanded','false');
+  if(refocus)$('qmore').focus();
+}
+function delQuick(i){
+  const x=S.quick[i];if(!x)return;
+  S.quick.splice(i,1);qTouched();persist();renderChips();if(qdlg.open)renderQList();
+  toast('Raccourci « '+short(qLabel(x))+' » supprimé','Annuler',()=>{S.quick.splice(Math.min(i,S.quick.length),0,x);persist();renderChips();if(qdlg.open)renderQList()});
+}
+function quickAdd(i){
+  const x=S.quick[i];if(!x)return;
+  const text=qText(x);if(!text){toast('Ce raccourci est vide : complétez-le dans « Éditer les raccourcis »');return}
+  const c=cv();if(!c||!hasVid()){toast('Chargez un clip pour horodater le constat');return}
+  const t=Math.max(0,v.currentTime-(S.opts.back||0)),n={id:uid(),t,text,at:Date.now()},key=cur;
+  c.notes.push(n);c.ras=false;persist();render();
+  const chip=$('qchips').querySelector(`.chipw[data-i="${i}"]`);
+  if(chip){chip.classList.remove('hit');void chip.offsetWidth;chip.classList.add('hit');setTimeout(()=>chip.classList.remove('hit'),450)}
+  const h=clockOf(c,t);
+  toast('Ajouté à '+fmt(t)+(h?' ('+h+')':'')+' : '+short(qLabel(x)),'Annuler',()=>{const C=S.clips[key],j=C?C.notes.indexOf(n):-1;if(j>=0){C.notes.splice(j,1);persist();render()}});
+}
+$('qchips').addEventListener('click',e=>{const x=e.target.closest('[data-x]');if(x){delQuick(+x.dataset.x);return}const b=e.target.closest('.chip');if(b)quickAdd(+b.dataset.i)});
+$('qmore').addEventListener('click',e=>{menuOpen?closeMenu():openMenu(e.detail===0)});
+$('qmenu').addEventListener('click',e=>{
+  const x=e.target.closest('[data-x]');if(x){delQuick(+x.dataset.x);return}
+  const b=e.target.closest('.qmb');if(b){closeMenu();quickAdd(+b.dataset.i)}
+});
+document.addEventListener('click',e=>{if(menuOpen&&!e.composedPath().includes($('qmw')))closeMenu()});
+/* « + Mettre en raccourci » : ajoute le texte en cours sans effacer le constat */
+const updToQuick=()=>{$('toQuick').disabled=!txt.value.trim()};
+txt.addEventListener('input',updToQuick);
+$('toQuick').addEventListener('mousedown',e=>e.preventDefault());
+$('toQuick').addEventListener('click',()=>{
+  const text=txt.value.trim();if(!text){txt.focus();return}
+  const j=S.quick.findIndex(x=>qText(x)===text);
+  if(j>=0){toast('Déjà dans les raccourcis'+(j<QMAX?' (touche '+(j+1)+')':' (menu « Plus de raccourcis »)'));txt.focus();return}
+  const x={id:uid(),label:'',text};S.quick.push(x);qTouched();persist();renderChips();
+  const n=S.quick.length;
+  toast('Ajouté aux raccourcis'+(n<=QMAX?' (touche '+n+')':' (menu « Plus de raccourcis »)'),'Annuler',()=>{const k=S.quick.indexOf(x);if(k>=0){S.quick.splice(k,1);persist();renderChips()}});
+  txt.focus();
+});
+function renderQList(){
+  const q=S.quick;
+  $('qlist').innerHTML=q.map((x,i)=>`<li data-id="${esc(x.id)}"><span class="qn">${i<9?i+1:''}</span><div class="qf"><input class="qi-l" value="${esc(x.label||'')}" maxlength="40" placeholder="Libellé du bouton (facultatif)" aria-label="Libellé du raccourci ${i+1}"><textarea class="qi-t" rows="2" placeholder="Texte du constat" aria-label="Texte du raccourci ${i+1}">${esc(x.text||'')}</textarea></div><div class="qa"><button data-q="up" aria-label="Monter"${i?'':' disabled'}>↑</button><button data-q="down" aria-label="Descendre"${i<q.length-1?'':' disabled'}>↓</button><button data-q="del" class="qdel">Supprimer</button></div></li>`).join('');
+  $('qempty').hidden=q.length>0;$('qseed').hidden=!S.qseed;
+}
+const qTouched=()=>{if(S.qseed){S.qseed=false;$('qseed').hidden=true}};
+$('qedit').onclick=()=>{closeMenu();renderQList();qdlg.showModal();if(!S.quick.length)$('qnt').focus()};
+$('qlist').addEventListener('input',e=>{
+  const li=e.target.closest('li'),x=li&&S.quick.find(q=>q.id===li.dataset.id);if(!x)return;
+  if(e.target.classList.contains('qi-l'))x.label=e.target.value;else x.text=e.target.value;
+  qTouched();persist();renderChips();
+});
+$('qlist').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-q]');if(!b)return;
+  const id=b.closest('li').dataset.id,i=S.quick.findIndex(q=>q.id===id),a=b.dataset.q;if(i<0)return;
+  if(a==='del')S.quick.splice(i,1);
+  else{const j=a==='up'?i-1:i+1;if(j<0||j>=S.quick.length)return;[S.quick[i],S.quick[j]]=[S.quick[j],S.quick[i]]}
+  qTouched();persist();renderQList();renderChips();
+  if(a!=='del'){const li=[...$('qlist').children].find(l=>l.dataset.id===id),nb=li&&(li.querySelector(`[data-q="${a}"]:not([disabled])`)||li.querySelector('[data-q="del"]'));if(nb)nb.focus()}
+});
+function addQuick(){
+  const l=$('qnl').value.trim(),t=$('qnt').value.trim();
+  if(!l&&!t){$('qnt').focus();return false}
+  S.quick.push({id:uid(),label:l,text:t});qTouched();persist();renderQList();renderChips();
+  $('qnl').value='';$('qnt').value='';
+  return true;
+}
+$('qadd').onclick=()=>{if(addQuick()){$('qnl').focus();const last=$('qlist').lastElementChild;if(last)last.scrollIntoView({block:'nearest'})}};
+qdlg.addEventListener('keydown',e=>{
+  if(e.key!=='Enter'||e.shiftKey||e.isComposing)return;
+  if(e.target.id==='qnl'){e.preventDefault();$('qnt').focus()}
+  else if(e.target.id==='qnt'){e.preventDefault();$('qadd').click()}
+});
+qdlg.addEventListener('click',e=>{if(e.target===qdlg)qdlg.close()});
+qdlg.addEventListener('close',()=>{
+  if($('qnl').value.trim()||$('qnt').value.trim())addQuick();
+  S.quick=S.quick.filter(x=>(x.label||'').trim()||(x.text||'').trim());persist();renderChips();
+});
+
+/* Comptes et session. Les PIN sont stockés hachés (SHA-256 + sel).
+   Verrou d'usage côté navigateur : ce n'est pas une protection forte. */
+const sha256=(()=>{const K=new Uint32Array([0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0xfc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x6ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2]);const r=(x,k)=>(x>>>k)|(x<<(32-k));return s=>{const m=new TextEncoder().encode(s),l=m.length,n=((l+9+63)>>6)<<6,b=new Uint8Array(n);b.set(m);b[l]=0x80;const dv=new DataView(b.buffer);dv.setUint32(n-4,(l*8)>>>0);dv.setUint32(n-8,Math.floor(l*8/4294967296));const H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19],w=new Uint32Array(64);for(let o=0;o<n;o+=64){for(let i=0;i<16;i++)w[i]=dv.getUint32(o+i*4);for(let i=16;i<64;i++){const s0=r(w[i-15],7)^r(w[i-15],18)^(w[i-15]>>>3),s1=r(w[i-2],17)^r(w[i-2],19)^(w[i-2]>>>10);w[i]=(w[i-16]+s0+w[i-7]+s1)>>>0}let a=H[0],c1=H[1],c=H[2],d=H[3],e=H[4],f=H[5],g=H[6],h=H[7];for(let i=0;i<64;i++){const t1=(h+(r(e,6)^r(e,11)^r(e,25))+((e&f)^(~e&g))+K[i]+w[i])>>>0,t2=((r(a,2)^r(a,13)^r(a,22))+((a&c1)^(a&c)^(c1&c)))>>>0;h=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=c1;c1=a;a=(t1+t2)>>>0}H[0]=(H[0]+a)>>>0;H[1]=(H[1]+c1)>>>0;H[2]=(H[2]+c)>>>0;H[3]=(H[3]+d)>>>0;H[4]=(H[4]+e)>>>0;H[5]=(H[5]+f)>>>0;H[6]=(H[6]+g)>>>0;H[7]=(H[7]+h)>>>0}return H.map(x=>x.toString(16).padStart(8,'0')).join('')}})();
+const DEFAULT_ACC=[{"id": "u-william", "name": "William", "role": "user", "salt": "3b84f17ed00771b1", "hash": "9f0d1a62ddc1a0dc77d3c76eae1cbef36625f0a217f8b7b6d5602d8f9c7a4638"}, {"id": "u-jarod", "name": "Jarod", "role": "admin", "salt": "7f86812ae8e928a4", "hash": "cfacc9866f2c170a9bd33bc4e5e14896c832ceb9515180727ac5b493c08d3c2f"}];
+const norm=s=>String(s||'').trim().toLocaleLowerCase('fr').normalize('NFC');
+const newSalt=()=>{const a=new Uint8Array(8);try{crypto.getRandomValues(a)}catch(e){for(let i=0;i<8;i++)a[i]=Math.random()*256|0}return [...a].map(x=>x.toString(16).padStart(2,'0')).join('')};
+const pinHash=(salt,pin)=>sha256(salt+':'+pin);
+const validPin=p=>/^\d{4,8}$/.test(p);
+if(!Array.isArray(S.accounts)||!S.accounts.length){S.accounts=DEFAULT_ACC.map(a=>({...a}));persist()}
+else if(!S.accounts.some(a=>a.role==='admin')){const j=S.accounts.find(a=>norm(a.name)==='jarod');if(j)j.role='admin';else S.accounts.push({...DEFAULT_ACC[1]});persist()}
+let sessId=null;try{sessId=(JSON.parse(localStorage.getItem(SKEY)||'null')||{}).id||null}catch(e){}
+let me=null;
+const accdlg=$('accdlg');
+function applyAuth(){
+  me=sessId&&S.accounts.find(a=>a.id===sessId)||null;
+  document.body.classList.toggle('locked',!me);
+  if(me){
+    $('meName').textContent=me.name;$('meAv').textContent=me.name.trim().charAt(0).toUpperCase();
+    $('meRole').hidden=me.role!=='admin';$('accBtn').hidden=me.role!=='admin';
+  }else{
+    sessId=null;try{localStorage.removeItem(SKEY)}catch(e){}
+    if(hasVid())v.pause();
+    closeMenu();if(qdlg.open)qdlg.close();if(accdlg.open)accdlg.close();
+    setTimeout(()=>$('lu').focus(),0);
+  }
+}
+$('lform').addEventListener('submit',e=>{
+  e.preventDefault();
+  const u=norm($('lu').value),pin=$('lp').value.trim(),err=$('lerr');
+  if(!u||!pin){err.textContent='Saisissez votre nom d\'utilisateur et votre code PIN.';(u?$('lp'):$('lu')).focus();return}
+  const a=S.accounts.find(x=>norm(x.name)===u);
+  if(!a||pinHash(a.salt,pin)!==a.hash){err.textContent='Nom d\'utilisateur ou code PIN incorrect.';$('lp').value='';$('lp').focus();return}
+  sessId=a.id;try{localStorage.setItem(SKEY,JSON.stringify({id:a.id,at:Date.now()}))}catch(e){}
+  err.textContent='';$('lp').value='';$('lu').value='';
+  applyAuth();toast('Connecté : '+a.name);
+});
+$('logout').onclick=()=>{sessId=null;applyAuth()};
+const amsg=(t,ok)=>{const m=$('accmsg');m.textContent=t;m.className='amsg'+(ok?' ok':'')};
+const admins=()=>S.accounts.filter(a=>a.role==='admin').length;
+function renderAcc(){
+  $('acclist').innerHTML=S.accounts.map(a=>{const self=me&&a.id===me.id;return `<li data-id="${esc(a.id)}"><div class="an">${esc(a.name)}${self?' <span>(vous)</span>':''}</div><select class="ar" aria-label="Rôle de ${esc(a.name)}"><option value="user"${a.role==='user'?' selected':''}>Utilisateur</option><option value="admin"${a.role==='admin'?' selected':''}>Administrateur</option></select><input class="ap" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" placeholder="Nouveau code PIN" aria-label="Nouveau code PIN de ${esc(a.name)}" autocomplete="new-password"><div class="ab"><button type="button" data-a="pin">Changer le PIN</button><button type="button" data-a="del" class="qdel"${self?' disabled title="Vous ne pouvez pas supprimer votre propre compte"':''}>Supprimer</button></div></li>`}).join('');
+}
+const accOf=el=>{const li=el.closest('li');return li&&S.accounts.find(a=>a.id===li.dataset.id)};
+$('accBtn').onclick=()=>{if(!me||me.role!=='admin')return;renderAcc();amsg('');accdlg.showModal()};
+$('acclist').addEventListener('change',e=>{
+  if(!e.target.classList.contains('ar'))return;
+  const a=accOf(e.target),nr=e.target.value;if(!a)return;
+  if(a.role==='admin'&&nr!=='admin'&&admins()<=1){e.target.value='admin';amsg('Il faut garder au moins un administrateur.');return}
+  a.role=nr;persist();amsg(a.name+' est maintenant '+(nr==='admin'?'administrateur':'utilisateur')+'.',true);
+  if(me&&a.id===me.id&&nr!=='admin'){applyAuth();accdlg.close();toast('Vous n\'êtes plus administrateur')}
+});
+$('acclist').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('ap')){e.preventDefault();e.target.closest('li').querySelector('[data-a="pin"]').click()}});
+$('acclist').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-a]');if(!b)return;
+  const a=accOf(b);if(!a)return;
+  if(b.dataset.a==='pin'){
+    const inp=b.closest('li').querySelector('.ap'),pin=inp.value.trim();
+    if(!validPin(pin)){amsg('Le code PIN doit compter de 4 à 8 chiffres.');inp.focus();return}
+    a.salt=newSalt();a.hash=pinHash(a.salt,pin);persist();inp.value='';amsg('Code PIN de '+a.name+' modifié.',true);return;
+  }
+  if(me&&a.id===me.id)return;
+  if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Confirmer';setTimeout(()=>{if(b.isConnected){b.classList.remove('arm');b.textContent='Supprimer'}},4000);return}
+  if(a.role==='admin'&&admins()<=1){amsg('Il faut garder au moins un administrateur.');return}
+  S.accounts.splice(S.accounts.indexOf(a),1);persist();renderAcc();amsg('Compte '+a.name+' supprimé.',true);
+});
+$('accform').addEventListener('submit',e=>{
+  e.preventDefault();
+  const name=$('anm').value.trim().replace(/\s+/g,' '),pin=$('apn').value.trim(),role=$('arl').value;
+  if(!name){amsg('Saisissez un nom d\'utilisateur.');$('anm').focus();return}
+  if(S.accounts.some(a=>norm(a.name)===norm(name))){amsg('Ce nom d\'utilisateur existe déjà.');$('anm').focus();return}
+  if(!validPin(pin)){amsg('Le code PIN doit compter de 4 à 8 chiffres.');$('apn').focus();return}
+  const salt=newSalt();S.accounts.push({id:'u-'+uid(),name,role,salt,hash:pinHash(salt,pin)});persist();
+  $('anm').value='';$('apn').value='';$('arl').value='user';renderAcc();amsg('Compte '+name+' ajouté.',true);$('anm').focus();
+});
+accdlg.addEventListener('click',e=>{if(e.target===accdlg)accdlg.close()});
+
+/* Fichiers : sélection multiple, dossier, glisser-déposer */
+$('files').onchange=e=>{addFiles(e.target.files);e.target.value=''};
+$('dir').onchange=e=>{addFiles(e.target.files);e.target.value=''};
+document.addEventListener('dragover',e=>e.preventDefault());document.addEventListener('drop',e=>e.preventDefault());
+for(const zone of [stage,$('plwrap')]){
+  ['dragenter','dragover'].forEach(t=>zone.addEventListener(t,e=>{e.preventDefault();zone.classList.add('over')}));
+  ['dragleave','drop'].forEach(t=>zone.addEventListener(t,e=>{e.preventDefault();zone.classList.remove('over')}));
+  zone.addEventListener('drop',async e=>{if(!e.dataTransfer)return;addFiles(await filesFromDrop(e.dataTransfer))});
+}
+
+document.addEventListener('click',e=>{const b=e.target.closest('button,input[type=checkbox],input[type=range]');if(b&&e.detail>0&&document.activeElement===b)b.blur()});
+document.addEventListener('keydown',e=>{
+  if(document.body.classList.contains('locked')||qdlg.open||accdlg.open)return;
+  const tg=e.target,tag=tg.tagName,k=e.key;
+  if(k==='Escape'&&menuOpen){e.preventDefault();closeMenu(true);return}
+  if(tg===txt){if(k==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();commit()}else if(k==='Escape'){e.preventDefault();finish()}return}
+  if(tag==='LABEL'&&(k==='Enter'||k===' ')){e.preventDefault();tg.click();return}
+  if(tag==='BUTTON'&&(k==='Enter'||k===' '))return;
+  if(tg===rateEl&&/^(Arrow|Home|End|Page)/.test(k))return;
+  if((tag==='INPUT'&&tg.type!=='range'&&tg.type!=='checkbox')||tag==='SELECT'||tag==='TEXTAREA'||tg.isContentEditable)return;
+  /* Clips : Page suivante / précédente, ou Alt + flèches */
+  if(k==='PageDown'||(e.altKey&&k==='ArrowRight')){e.preventDefault();go(1);return}
+  if(k==='PageUp'||(e.altKey&&k==='ArrowLeft')){e.preventDefault();go(-1);return}
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  if(k==='r'||k==='R'){e.preventDefault();rasNext();return}
+  if(!hasVid())return;
+  /* 1 à 9 : chiffres directs, pavé numérique, ou rangée du haut AZERTY sans Maj (sauf la touche 6, qui donne « - » : vitesse) */
+  const qi=/^[1-9]$/.test(k)?+k-1:(/^(Digit|Numpad)[1-9]$/.test(e.code)&&!e.shiftKey&&k!=='-'?+e.code.slice(-1)-1:-1);
+  if(qi>=0){e.preventDefault();if(S.quick[qi])quickAdd(qi);else toast('Aucun constat rapide n° '+(qi+1));return}
+  if(k===' '||k==='k'){e.preventDefault();toggle()}
+  else if(k==='Enter'||k==='n'||k==='N'){e.preventDefault();capture()}
+  else if(k==='ArrowLeft'){e.preventDefault();seekBy(e.shiftKey?-30:-5)}
+  else if(k==='ArrowRight'){e.preventDefault();seekBy(e.shiftKey?30:5)}
+  else if(k===','){e.preventDefault();v.pause();seekBy(-0.04)}
+  else if(k==='.'){e.preventDefault();v.pause();seekBy(0.04)}
+  else if(k==='+'||k==='='){e.preventDefault();stepRate(1)}
+  else if(k==='-'){e.preventDefault();stepRate(-1)}
+});
+
+applyAuth();markRate();ppIcon();renderChips();updToQuick();render();showCap();updTime();
+}
+</script>
+</body></html>
