@@ -74,7 +74,7 @@ body:not(.locked) .lg{display:none}
   <h1>Relevé de constats vidéo<span class="v2">V2 · Intermarché</span></h1>
   <p>Les clips sont lus sur cet ordinateur et ne sont envoyés nulle part. Statuts et constats restent dans ce navigateur jusqu'à l'export.</p>
   <label class="btn pri" for="files" tabindex="0">Ajouter des clips</label>
-  <input type="file" id="files" multiple accept="video/*,.mp4,.m4v,.webm,.mov,.mkv,.avi,.dav,.264,.asf" hidden>
+  <input type="file" id="files" multiple accept="video/*,video/x-msvideo,video/avi,.avi,.mp4,.m4v,.webm,.mov,.mkv,.dav,.264,.asf" hidden>
   <label class="btn" for="dir" tabindex="0">Ajouter un dossier</label>
   <input type="file" id="dir" webkitdirectory multiple hidden>
   <div class="who">
@@ -105,10 +105,19 @@ body:not(.locked) .lg{display:none}
 .ch b{font-size:20px;font-weight:600;overflow-wrap:anywhere}
 .ch span{color:var(--mute);font-size:14px}
 .stage.over{outline:2px dashed var(--sky);outline-offset:3px}
+.cv{position:absolute;inset:0;z-index:2;display:grid;place-items:center;padding:20px;background:#061a2e}
+.cvb{width:min(460px,100%);display:grid;gap:10px;text-align:center}
+.cvb b{font-size:clamp(18px,2.2vw,22px);font-weight:600}
+.cvb span{color:var(--mute);font-size:14px;overflow-wrap:anywhere}
+.cvp{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.cvp i{display:block;height:100%;width:0;background:var(--sky);transition:width .3s}
+#cvP{color:var(--sky);font-weight:700;font-variant-numeric:tabular-nums}
+.err{z-index:3}
 </style>
-  <div class="ch"><b id="cName">Aucun clip</b><span id="cMeta"></span></div>
+  <div class="ch"><b id="cName">Aucun clip sélectionné</b><span id="cMeta"></span></div>
   <div class="stage" id="stage">
     <video id="vid" playsinline preload="metadata"></video>
+    <div class="cv" id="cv" role="status" aria-live="polite" hidden><div class="cvb"><b id="cvT"></b><span id="cvN"></span><div class="cvp"><i id="cvBar"></i></div><span id="cvP"></span><span id="cvS"></span></div></div>
     <div class="drop" id="drop">
       <svg viewBox="0 0 160 112" aria-hidden="true">
         <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#17497a"/><stop offset="1" stop-color="#0c2c4c"/></linearGradient></defs>
@@ -122,7 +131,7 @@ body:not(.locked) .lg{display:none}
         <circle cx="98" cy="100.5" r="7" fill="#8fd3ff"/>
       </svg>
       <b>Déposez ici les clips d'une caméra</b>
-      <span>Plusieurs fichiers ou un dossier entier, ou « Ajouter des clips » / « Ajouter un dossier ». Les noms au format Event20261025125827034 donnent la date, l'heure de début et la caméra. Le navigateur lit le MP4, le WebM et le MOV en H.264 ; les exports propriétaires (.dav, .264…) sont à convertir d'abord en MP4.</span>
+      <span>Plusieurs fichiers ou un dossier entier, ou « Ajouter des clips » / « Ajouter un dossier ». Les noms au format Event20261025125827034 donnent la date, l'heure de début et la caméra. Le MP4, le WebM et le MOV en H.264 se lisent directement ; les .avi (et .dav, .264, .asf) sont convertis automatiquement en MP4 sur cet ordinateur, sans rien envoyer.</span>
       <p id="resume" hidden></p>
     </div>
     <p class="err" id="err" hidden>Ce fichier n'est pas lisible par le navigateur. C'est fréquent avec les exports de vidéosurveillance (.dav, .264, certains .avi) : convertissez-le en MP4 (H.264), par exemple avec le lecteur fourni avec l'export, VLC ou HandBrake, puis rechargez-le.</p>
@@ -298,6 +307,8 @@ td.hc{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--pm)}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--gry);flex:none}
 .st-ras .dot,.dot.st-ras{background:var(--ok)}.st-obs .dot,.dot.st-obs{background:var(--pink)}
 .pt{font-weight:600}.pd{color:var(--pm);font-size:14px}
+.pf{font-size:11px;font-weight:700;color:var(--pm);border:1px solid var(--pl);border-radius:6px;padding:1px 5px}
+.ffst{margin:0 0 8px;font-size:13px;color:var(--pm)}
 .pdisc{font-size:12px;font-weight:700;color:#0a2540;background:#ffd37a;border-radius:999px;padding:2px 8px}
 .pn{margin-left:auto;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--pink);color:#0a2540;font-size:12px;font-weight:700;display:inline-grid;place-items:center}
 .pr{margin-left:auto;font-size:12px;font-weight:700;color:var(--okt)}
@@ -319,12 +330,14 @@ td.hc{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--pm)}
   <div class="lh"><h2>Clips</h2><select id="camf" aria-label="Caméra affichée"></select></div>
   <p class="pc" id="pcount"></p>
   <div class="pbar" id="pbar" aria-hidden="true" hidden></div>
+  <p class="ffst" id="ffst" role="status" hidden></p>
   <div id="plwrap"><ol class="pl" id="plist"></ol>
   <p class="empty" id="pempty">Aucun clip chargé. Ajoutez les fichiers d'une caméra ou un dossier entier, ou déposez-les ici.</p></div>
   <button class="wipe" id="clear" hidden>Vider la liste des clips</button>
 </section>
 <section class="log" aria-label="Constats du clip">
   <div class="lh"><h2 id="cnt">Constats du clip</h2></div>
+  <p class="vn" id="cfile">Aucun clip sélectionné</p>
   <p class="cst"><i class="dot" id="stDot" aria-hidden="true"></i><span id="stL"></span><button class="lnk" id="unras" hidden>Retirer Ras</button></p>
   <div class="cal cal3">
     <label>Caméra<input id="ccam" type="number" inputmode="numeric" min="0" max="999"></label>
@@ -372,6 +385,8 @@ td.hc{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--pm)}
 .qa button{min-height:40px;padding:0}
 .qa button[disabled]{opacity:.35;cursor:default}
 .qa .qdel{grid-column:1/-1;color:var(--pt);font-size:14px;padding:0 8px}
+.qclr{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:10px}.qclr .qhint{margin:0}
+.qd #qclear{color:var(--pt)}.qd #qclear.arm{background:#b3184a;border-color:#b3184a;color:#fff}
 .qadd{margin-top:16px;padding:14px;border:1px dashed var(--pl);border-radius:12px;display:grid;gap:8px}
 .qadd h3{margin:0;font-size:17px;font-weight:600}
 .qadd label{display:grid;gap:4px;font-size:13px;color:var(--pm)}
@@ -382,9 +397,9 @@ td.hc{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--pm)}
   <div class="qdi">
     <form method="dialog" class="qdh"><h2 id="qdt">Constats rapides</h2><button>Fermer</button></form>
     <p class="qhint">Un clic sur un raccourci enregistre aussitôt le constat à l'instant de la vidéo, recul compris, sans mettre en pause. Les neuf premiers s'affichent en boutons (touches 1 à 9), les suivants dans le menu « Plus de raccourcis ». Les modifications sont enregistrées au fil de la saisie.</p>
-    <p class="qhint" id="qseed" hidden>Les raccourcis proposés au départ sont des exemples : modifiez-les ou supprimez-les.</p>
     <ol class="ql" id="qlist"></ol>
     <p class="qhint" id="qempty" hidden>Aucun raccourci pour l'instant.</p>
+    <div class="qclr"><button type="button" id="qclear">Tout effacer</button><p class="qhint" id="qcmsg" hidden>Tous les raccourcis ont été effacés. <button type="button" id="qundo" class="lnk">Annuler</button></p></div>
     <div class="qadd">
       <h3>Ajouter un raccourci</h3>
       <label>Libellé du bouton (facultatif)<input id="qnl" maxlength="40" placeholder="ex. Caisse" autocomplete="off"></label>
@@ -444,12 +459,18 @@ const RMIN=0.5,RMAX=8,STEPS=[0.5,0.75,1,1.25,1.5,1.75,2,2.5,3,4,5,6,8];
 const GAP=1; /* tolérance (s) avant de compter une discontinuité, pour absorber les arrondis */
 const PLAY='M7 4l13 8-13 8z',PAUSE='M6 4h4v16H6zM14 4h4v16h-4z';
 let S={clips:{},opts:{pause:true,resume:true,back:0,rate:1,camf:'all',obsTs:false,chain:false},last:null,quick:null,qseed:false,accounts:null};
-try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&o.clips){S.clips=o.clips;S.opts=Object.assign(S.opts,o.opts||{});S.last=o.last||null;if(Array.isArray(o.quick))S.quick=o.quick;S.qseed=!!o.qseed;if(Array.isArray(o.accounts))S.accounts=o.accounts}}catch(e){}
-const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-const SEED=['FZ','TG','ACV','ACN','JF','gestion flux','panier','débloque la caisse','article sans code barre','caisse cash','caisse centrale'];
-if(!Array.isArray(S.quick)){S.quick=SEED.map((text,i)=>({id:'q'+i+Date.now().toString(36),label:'',text}));S.qseed=true}
+try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&o.clips){S.clips=o.clips;S.opts=Object.assign(S.opts,o.opts||{});S.last=o.last||null;if(Array.isArray(o.quick))S.quick=o.quick;if(Array.isArray(o.accounts))S.accounts=o.accounts}}catch(e){}
+/* Raccourcis : clé dédiée, toujours vide au départ, jamais de valeurs par défaut.
+   Première ouverture de cette version : la liste est vidée une seule fois et les anciennes listes sont supprimées. */
+const QKEY='releve-constats-intermarche-v2-quick';
+{let q=null;try{q=JSON.parse(localStorage.getItem(QKEY)||'null')}catch(e){}
+ if(Array.isArray(q))S.quick=q;
+ else{S.quick=[];try{localStorage.removeItem('releve-constats-intermarche-v2-raccourcis')}catch(e){}}}
+S.qseed=false;
+const persist=()=>{try{const o=Object.assign({},S);delete o.quick;delete o.qseed;delete o.qmig;localStorage.setItem(KEY,JSON.stringify(o));localStorage.setItem(QKEY,JSON.stringify(S.quick))}catch(e){}};
+persist();
 const files=new Map(); /* clé du clip -> File (le temps de la session) */
-let cur=S.last&&S.clips[S.last]?S.last:null,pending=null,editing=null,drag=false,tt=null,wipeT=null,clearT=null,wantPlay=false,order=[],A=null;
+let cur=null,fieldsKey=null,pending=null,editing=null,drag=false,tt=null,wipeT=null,clearT=null,wantPlay=false,order=[],A=null,nativeURL=null;
 const cv=()=>cur?S.clips[cur]:null;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const p2=n=>String(n).padStart(2,'0');
@@ -520,14 +541,14 @@ function addFiles(list){
   let added=0,back=0;
   for(const f of vids){
     const key=f.name+'|'+f.size;let c=S.clips[key];
-    if(!c){const p=parseName(f.name);c=S.clips[key]={key,name:f.name,size:f.size,cam:p?p.cam:null,date:p?p.date:'',start:p?p.start:null,dur:null,ras:false,notes:[],at:Date.now()};added++}else back++;
+    if(!c){const p=parseName(f.name);c=S.clips[key]={key,name:f.name,size:f.size,cam:p?p.cam:null,date:p?p.date:'',start:p?p.start:null,dur:null,ras:false,notes:[],at:Date.now(),conv:CONV_EXT.test(f.name)};added++}else back++;
     files.set(key,f);
   }
   if(S.opts.camf!=='all'&&!vids.some(f=>inScope(S.clips[f.name+'|'+f.size])))S.opts.camf='all';
-  persist();render();probeNext();
+  persist();render();probeNext();ffInfoAll();
   const a=added?plural(added,'clip')+' ajouté'+(added>1?'s':''):'',b=back?plural(back,'clip')+' repris'+(added?'':' (statuts et constats conservés)'):'';
   toast([a,b].filter(Boolean).join(', '));
-  if(!cur||!files.has(cur)){const k=order.find(k=>files.has(k)&&st(S.clips[k])==='none')||order.find(k=>files.has(k));if(k)loadClip(k,false)}
+  if(!cur||!files.has(cur)){const k=(S.last&&files.has(S.last)?S.last:null)||order.find(k=>files.has(k)&&st(S.clips[k])==='none')||order.find(k=>files.has(k));if(k)loadClip(k,false)}
 }
 async function filesFromDrop(dt){
   const ents=[...(dt.items||[])].map(i=>i.webkitGetAsEntry?i.webkitGetAsEntry():null).filter(Boolean);
@@ -547,31 +568,35 @@ let probing=false,rq=0;
 const renderSoon=()=>{if(!rq)rq=requestAnimationFrame(()=>{rq=0;render()})};
 function probeNext(){
   if(probing)return;
-  const k=Object.keys(S.clips).find(k=>files.has(k)&&S.clips[k].dur==null&&!S.clips[k].bad);if(!k)return;
+  const k=Object.keys(S.clips).find(k=>files.has(k)&&S.clips[k].dur==null&&!S.clips[k].bad&&!S.clips[k].conv);if(!k)return;
   probing=true;
   const c=S.clips[k],url=URL.createObjectURL(files.get(k));let done=false,to=0;
-  const fin=d=>{
+  const fin=(d,failed)=>{
     if(done)return;done=true;clearTimeout(to);probe.onloadedmetadata=probe.onerror=null;probe.removeAttribute('src');probe.load();URL.revokeObjectURL(url);
-    if(c.dur==null){if(d>0&&isFinite(d))c.dur=d;else c.bad=true}
+    if(c.dur==null){if(d>0&&isFinite(d))c.dur=d;else if(failed){c.conv=true;ffInfo(k).catch(()=>{})}else c.bad=true}
     probing=false;persist();renderSoon();probeNext();
   };
-  to=setTimeout(()=>fin(NaN),10000);
-  probe.onloadedmetadata=()=>fin(probe.duration);probe.onerror=()=>fin(NaN);
+  to=setTimeout(()=>fin(NaN,true),10000);
+  probe.onloadedmetadata=()=>fin(probe.duration,false);probe.onerror=()=>fin(NaN,true);
   probe.src=url;
 }
 
 function loadClip(key,autoplay){
   const f=files.get(key),c=S.clips[key];if(!c)return;
-  if(!f){cur=key;S.last=key;persist();render();toast('Rechargez ce fichier ou son dossier pour le lire');return}
+  if(!f){toast('Rechargez ce fichier ou son dossier pour le lire');return}
   pending=null;editing=null;txt.value='';updToQuick();
-  const old=v.getAttribute('src');if(old)URL.revokeObjectURL(old);
+  unloadVideo();
   cur=key;S.last=key;persist();
   $('err').hidden=true;wantPlay=!!autoplay;
-  v.src=URL.createObjectURL(f);stage.classList.add('on');
+  if(c.conv){
+    convWanted=key;
+    convertClip(key,0).then(url=>{if(cur!==key||convWanted!==key)return;convWanted=null;renderConv();v.src=url;stage.classList.add('on')})
+      .catch(e=>{if(cur!==key||convWanted!==key)return;convWanted=null;renderConv();convFailed(e)});
+  }else{convWanted=null;nativeURL=URL.createObjectURL(f);v.src=nativeURL;stage.classList.add('on')}
   showCap();render();updTime();
   const li=$('plist').querySelector('.pi.cur');if(li)li.scrollIntoView({block:'nearest'});
 }
-function unloadVideo(){const old=v.getAttribute('src');if(old)URL.revokeObjectURL(old);v.removeAttribute('src');v.load();stage.classList.remove('on')}
+function unloadVideo(){if(nativeURL){URL.revokeObjectURL(nativeURL);nativeURL=null}if(v.getAttribute('src')){v.removeAttribute('src');v.load()}stage.classList.remove('on')}
 function go(delta,autoplay,quiet){
   const ks=order.filter(k=>files.has(k));
   if(!ks.length){if(!quiet)toast('Ajoutez des clips pour les enchaîner');return null}
@@ -584,7 +609,7 @@ function go(delta,autoplay,quiet){
 }
 const clipShort=c=>(has(c.start)?hms(c.start):baseName(c.name))+(c.cam!=null?' · caméra '+c.cam:'');
 function rasNext(){
-  const c=cv();if(!c||!hasVid()){toast('Aucun clip en cours de lecture');return}
+  const c=cv();if(!c||!files.has(cur)){toast('Aucun clip en cours');return}
   if(txt.value.trim()){toast('Enregistrez ou annulez d\'abord le constat en cours');txt.focus();return}
   const key=cur,had=c.ras,obs=c.notes.length>0;
   if(!obs){c.ras=true;persist()}
@@ -618,9 +643,16 @@ v.addEventListener('loadedmetadata',()=>{
   seek.max=v.duration||0;v.playbackRate=clampRate(S.opts.rate);
   const c=cv();if(c&&isFinite(v.duration)&&v.duration>0&&!has(c.dur)){c.dur=v.duration;c.bad=false;persist()}
   if(wantPlay){wantPlay=false;v.play().catch(()=>{})}
+  ffPrefetch();
   updTime();render();
 });
-v.addEventListener('error',()=>{if(!v.getAttribute('src'))return;$('err').hidden=false;stage.classList.remove('on')});
+v.addEventListener('error',()=>{
+  if(!v.getAttribute('src'))return;
+  const c=cv();
+  /* Lecture directe impossible : on bascule sur la conversion locale */
+  if(c&&!c.conv&&files.has(cur)&&nativeURL&&v.getAttribute('src')===nativeURL){c.conv=true;persist();loadClip(cur,wantPlay);return}
+  stage.classList.remove('on');convFailed(new Error('lecture impossible'));
+});
 v.addEventListener('timeupdate',updTime);v.addEventListener('seeked',updTime);
 v.addEventListener('play',ppIcon);v.addEventListener('pause',ppIcon);
 v.addEventListener('ended',()=>{if(S.opts.chain&&!txt.value.trim())go(1,true,true)});
@@ -630,6 +662,164 @@ seek.addEventListener('change',()=>{drag=false});seek.addEventListener('pointeru
 $('ctl').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.s)seekBy(+b.dataset.s);else if(b.id==='rateV')setRate(1);else if(b.id==='pp')toggle()});
 $('marks').addEventListener('click',e=>{const b=e.target.closest('.mk');if(b&&hasVid())v.currentTime=+b.dataset.t});
 $('prevC').onclick=()=>go(-1);$('nextC').onclick=()=>go(1);$('rasN').onclick=rasNext;
+
+/* Conversion locale vers MP4 avec ffmpeg.wasm (.avi, .dav, .264, .asf, ou tout fichier que le navigateur ne lit pas).
+   Moteur simple fil (@ffmpeg/core) dans un worker créé sur place : pas de SharedArrayBuffer, fonctionne sur GitHub Pages.
+   Le fichier est lu sur l'ordinateur et n'est envoyé nulle part. */
+const FF_CORE='https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd/';
+const FF_WORKER=`let core=null;
+self.onmessage=async e=>{const m=e.data,id=m.id,d=m.data;try{let r=true;
+if(m.type==='load'){importScripts(d.coreURL);core=await self.createFFmpegCore({mainScriptUrlOrBlob:d.coreURL+'#'+btoa(JSON.stringify({wasmURL:d.wasmURL}))});core.setLogger(x=>self.postMessage({type:'log',data:x}));core.setProgress(x=>self.postMessage({type:'progress',data:x}))}
+else if(m.type==='exec'){if(core.setTimeout)core.setTimeout(-1);core.exec(...d.args);r=core.ret;core.reset()}
+else if(m.type==='mount'){core.FS.mkdir(d.dir);core.FS.mount(core.FS.filesystems.WORKERFS,{files:[d.file]},d.dir)}
+else if(m.type==='unmount'){core.FS.unmount(d.dir);core.FS.rmdir(d.dir)}
+else if(m.type==='write'){core.FS.writeFile(d.path,d.bytes)}
+else if(m.type==='unlink'){core.FS.unlink(d.path)}
+else if(m.type==='read'){const b=core.FS.readFile(d.path);core.FS.unlink(d.path);self.postMessage({id,type:'ok',data:b},[b.buffer]);return}
+self.postMessage({id,type:'ok',data:r})}catch(err){self.postMessage({id,type:'err',data:String(err&&(err.message||err.code||err.name)||err)})}};`;
+const CONV_EXT=/\.(avi|dav|264|h264|asf)$/i;
+const FF={w:null,ready:null,urls:null,seq:0,pend:new Map(),q:[],busy:null,cache:new Map(),mode:null,pct:0,msg:'',onlog:null};
+let convWanted=null,mnt=0;
+const mb=n=>(n/1048576).toFixed(1).replace('.',',')+' Mo';
+function ffStatus(m){FF.msg=m;renderFF()}
+function ffCall(type,data,tr){return new Promise((ok,ko)=>{if(!FF.w){ko(new Error('Convertisseur arrêté'));return}const id=++FF.seq;FF.pend.set(id,{ok,ko});FF.w.postMessage({id,type,data},tr||[])})}
+async function fetchBlobURL(url,type,onp){
+  const r=await fetch(url);if(!r.ok)throw new Error('téléchargement impossible ('+r.status+')');
+  const tot=+r.headers.get('content-length')||0;
+  if(!onp||!r.body)return URL.createObjectURL(new Blob([await r.arrayBuffer()],{type}));
+  const rd=r.body.getReader(),parts=[];let got=0;
+  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;onp(got,tot)}
+  return URL.createObjectURL(new Blob(parts,{type}));
+}
+function ffKill(){if(FF.w){FF.w.terminate();FF.w=null}FF.ready=null;const err=new Error('interrompu');for(const p of FF.pend.values())p.ko(err);FF.pend.clear()}
+function ffStart(){
+  if(FF.ready)return FF.ready;
+  const p=(async()=>{
+    if(!FF.urls){
+      ffStatus('Chargement du convertisseur vidéo…');
+      const coreURL=await fetchBlobURL(FF_CORE+'ffmpeg-core.js','text/javascript');
+      const wasmURL=await fetchBlobURL(FF_CORE+'ffmpeg-core.wasm','application/wasm',(got,tot)=>ffStatus('Chargement du convertisseur vidéo : '+mb(got)+(tot&&got<=tot?' sur '+mb(tot):'')+' (gardé en cache par le navigateur)'));
+      FF.urls={coreURL,wasmURL,workerURL:URL.createObjectURL(new Blob([FF_WORKER],{type:'text/javascript'}))};
+    }
+    FF.w=new Worker(FF.urls.workerURL);
+    FF.w.onmessage=e=>{
+      const m=e.data;
+      if(m.type==='log'){if(FF.onlog)FF.onlog(m.data&&m.data.message||'');return}
+      if(m.type==='progress'){FF.pct=m.data&&m.data.progress||0;renderConv();return}
+      const q=FF.pend.get(m.id);if(!q)return;FF.pend.delete(m.id);m.type==='ok'?q.ok(m.data):q.ko(new Error(m.data));
+    };
+    FF.w.onerror=e=>{e.preventDefault();const err=new Error(e.message||'Erreur du convertisseur');for(const q of FF.pend.values())q.ko(err);FF.pend.clear()};
+    await ffCall('load',{coreURL:FF.urls.coreURL,wasmURL:FF.urls.wasmURL});
+    ffStatus('');
+  })();
+  FF.ready=p;
+  p.catch(()=>{if(FF.ready===p){FF.ready=null;if(FF.w){FF.w.terminate();FF.w=null}}ffStatus('')});
+  return p;
+}
+/* File d'attente : 0 = clip affiché, 1 = clips suivants préparés à l'avance, 2 = lecture des durées */
+function ffJob(kind,key,prio,fn){
+  const same=j=>j&&j.kind===kind&&j.key===key;
+  const ex=FF.q.find(same)||(same(FF.busy)?FF.busy:null);
+  if(ex){if(prio<ex.prio){ex.prio=prio;FF.q.sort((a,b)=>a.prio-b.prio||a.n-b.n)}return ex.promise}
+  const j={kind,key,prio,fn,n:++FF.seq};
+  j.promise=new Promise((ok,ko)=>{j.ok=ok;j.ko=ko});
+  FF.q.push(j);FF.q.sort((a,b)=>a.prio-b.prio||a.n-b.n);
+  if(prio===0&&FF.busy&&FF.busy.kind==='conv'&&FF.busy.prio>0&&FF.busy.key!==key){FF.busy.aborted=true;ffKill()}
+  ffPump();renderFF();
+  return j.promise;
+}
+async function ffPump(){
+  if(FF.busy||!FF.q.length)return;
+  const j=FF.busy=FF.q.shift();renderFF();
+  try{await ffStart();j.ok(await j.fn())}
+  catch(e){if(j.aborted){j.aborted=false;FF.q.push(j);FF.q.sort((a,b)=>a.prio-b.prio||a.n-b.n)}else j.ko(e)}
+  finally{FF.busy=null;FF.mode=null;renderFF();setTimeout(ffPump,0)}
+}
+async function ffInput(file){
+  const dir='/in'+(++mnt);
+  try{await ffCall('mount',{dir,file});return {path:dir+'/'+file.name,done:()=>ffCall('unmount',{dir}).catch(()=>{})}}
+  catch(e){
+    if(!FF.w)throw e;
+    const path='in'+mnt+((/\.[^.]+$/.exec(file.name)||[''])[0]);
+    await ffCall('write',{path,bytes:new Uint8Array(await file.arrayBuffer())});
+    return {path,done:()=>ffCall('unlink',{path}).catch(()=>{})};
+  }
+}
+async function ffProbe(path){
+  const lines=[];FF.onlog=m=>lines.push(m);
+  try{await ffCall('exec',{args:['-hide_banner','-i',path]})}finally{FF.onlog=null}
+  const L=lines.join('\n'),dm=/Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/.exec(L),vm=/Stream #\d+:\d+[^\n]*Video:\s*([A-Za-z0-9_]+)/.exec(L);
+  return {dur:dm?+dm[1]*3600+ +dm[2]*60+ +dm[3]:null,vcodec:vm?vm[1].toLowerCase():''};
+}
+function ffInfo(key){
+  return ffJob('info',key,2,async()=>{
+    const c=S.clips[key],f=files.get(key);if(!c||!f||c.vcodec)return;
+    const inp=await ffInput(f);
+    try{const i=await ffProbe(inp.path);if(i.vcodec)c.vcodec=i.vcodec;else c.bad=true;if(i.dur>0&&!has(c.dur))c.dur=i.dur;persist();renderSoon()}
+    finally{await inp.done()}
+  });
+}
+function ffInfoAll(){for(const k of order){const c=S.clips[k];if(files.has(k)&&c.conv&&!c.vcodec&&!c.bad)ffInfo(k).catch(()=>{})}}
+const REMUX=p=>['-hide_banner','-fflags','+genpts','-i',p,'-map','0:v:0','-map','0:a:0?','-c:v','copy','-c:a','aac','-b:a','96k','-movflags','+faststart','-y','out.mp4'];
+const TRANS=p=>['-hide_banner','-i',p,'-map','0:v:0','-map','0:a:0?','-c:v','libx264','-preset','ultrafast','-crf','26','-pix_fmt','yuv420p','-c:a','aac','-b:a','96k','-movflags','+faststart','-y','out.mp4'];
+function convertClip(key,prio){
+  const hit=FF.cache.get(key);if(hit)return Promise.resolve(hit.url);
+  return ffJob('conv',key,prio,async()=>{
+    const c=S.clips[key],f=files.get(key);if(!c||!f)throw new Error('fichier absent');
+    const inp=await ffInput(f);
+    try{
+      if(!c.vcodec){const i=await ffProbe(inp.path);c.vcodec=i.vcodec;if(i.dur>0&&!has(c.dur))c.dur=i.dur}
+      if(!c.vcodec)throw new Error('aucune piste vidéo reconnue');
+      let copy=c.vcodec==='h264';
+      FF.mode={key,copy};FF.pct=0;renderFF();
+      let ret=await ffCall('exec',{args:copy?REMUX(inp.path):TRANS(inp.path)});
+      if(ret!==0&&copy){copy=false;FF.mode={key,copy};FF.pct=0;renderFF();ret=await ffCall('exec',{args:TRANS(inp.path)})}
+      if(ret!==0)throw new Error('ffmpeg a renvoyé le code '+ret);
+      const bytes=await ffCall('read',{path:'out.mp4'});
+      const url=URL.createObjectURL(new Blob([bytes],{type:'video/mp4'}));
+      FF.cache.set(key,{url});ffEvict();persist();
+      return url;
+    }finally{await inp.done()}
+  });
+}
+/* Garde en mémoire seulement les vidéos converties proches du clip affiché */
+function ffEvict(){
+  if(FF.cache.size<=4)return;
+  const ks=order.filter(k=>files.has(k)),i=ks.indexOf(cur),keep=new Set([ks[i-1],cur,ks[i+1],ks[i+2]]);
+  for(const [k,e] of FF.cache)if(FF.cache.size>4&&!keep.has(k)&&v.getAttribute('src')!==e.url){URL.revokeObjectURL(e.url);FF.cache.delete(k)}
+}
+function ffPrefetch(){
+  const ks=order.filter(k=>files.has(k)),i=ks.indexOf(cur);if(i<0)return;
+  for(const k of [ks[i+1],ks[i+2]]){const c=k&&S.clips[k];if(c&&c.conv&&!c.bad&&!FF.cache.has(k))convertClip(k,1).catch(()=>{})}
+}
+function ffReset(){
+  const err=new Error('annulé');for(const j of FF.q)j.ko(err);FF.q=[];
+  if(FF.busy&&FF.busy.kind==='conv'){FF.busy.aborted=false;ffKill()}
+  for(const e of FF.cache.values())URL.revokeObjectURL(e.url);FF.cache.clear();convWanted=null;renderFF();
+}
+function renderConv(){
+  const c=cv(),show=!!(c&&convWanted===cur&&files.has(cur)&&!FF.cache.has(cur));
+  $('cv').hidden=!show;if(!show)return;
+  const ext=((/\.([^.]+)$/.exec(c.name)||['',''])[1]||'vidéo').toLowerCase(),run=FF.mode&&FF.mode.key===cur,p=run?Math.max(0,Math.min(1,FF.pct||0)):0;
+  $('cvT').textContent='Conversion du fichier .'+ext+' en cours…';
+  $('cvN').textContent=c.name;
+  $('cvS').textContent=FF.msg||(run?(FF.mode.copy?'Remux rapide : la vidéo est déjà en H.264.':'Transcodage en H.264 : plus long, selon la taille du clip.'):'En attente du convertisseur…');
+  $('cvBar').style.width=(p*100).toFixed(1)+'%';$('cvP').textContent=run?Math.round(p*100)+' %':'';
+}
+function renderFF(){
+  let t=FF.msg;
+  if(!t){
+    const n=FF.q.filter(j=>j.kind==='info').length+(FF.busy&&FF.busy.kind==='info'?1:0);
+    if(n)t='Lecture des durées des fichiers à convertir : '+n+' restant'+(n>1?'s':'');
+    else if(FF.busy&&FF.busy.kind==='conv'&&FF.busy.key!==cur)t='Conversion du clip suivant en arrière-plan…';
+  }
+  const el=$('ffst');el.hidden=!t;el.textContent=t||'';
+  renderConv();
+}
+function convFailed(e){
+  $('err').textContent='Impossible de convertir ce fichier ('+(e&&e.message||'erreur inconnue')+'). Vérifiez la connexion à cdn.jsdelivr.net pour le premier chargement du convertisseur, ou convertissez le fichier avec VLC ou HandBrake.';
+  $('err').hidden=false;
+}
 
 /* Saisie libre */
 function capture(){
@@ -672,7 +862,7 @@ function render(){
   if(S.opts.camf!=='all'&&!Object.values(S.clips).some(inScope))S.opts.camf='all';
   A=analyse();
   order=A.sorted.filter(inScope).map(c=>c.key);
-  renderCams();renderList();renderCounts();renderClip();
+  renderCams();renderList();renderCounts();renderClip();renderFF();
 }
 function renderCams(){
   const L=[['all','Toutes les caméras ('+A.sorted.length+')']].concat(A.cams.map(g=>[g,(g==='none'?'Sans numéro':'Caméra '+g)+' ('+A.groups.get(g).length+')']));
@@ -688,7 +878,7 @@ function renderList(){
     if(g!==gk){gk=g;html+=`<li class="pg">${esc(camLabel(c))}${c.date?' · '+frDate(c.date):''} <span>${plural(cnt.get(g),'clip')}</span></li>`}
     const s=st(c),ok=files.has(c.key),d=A.disc.get(c.key);
     const tip=c.name+' · '+ST_L[s]+(d==='Oui'?' · discontinuité':'')+(ok?'':' · fichier à recharger');
-    html+=`<li><button class="pi st-${s}${c.key===cur?' cur':''}${ok?'':' off'}" data-k="${esc(c.key)}" title="${esc(tip)}"><i class="dot" aria-hidden="true"></i><span class="pt">${has(c.start)?hms(c.start):esc(short(baseName(c.name)))}</span><span class="pd">${has(c.dur)?mmss(c.dur):c.bad?'durée ?':'…'}</span>${d==='Oui'?'<span class="pdisc">Discontinuité</span>':''}${c.notes.length?`<span class="pn" aria-label="${plural(c.notes.length,'constat')}">${c.notes.length}</span>`:s==='ras'?'<span class="pr">Ras</span>':''}</button></li>`;
+    html+=`<li><button class="pi st-${s}${c.key===cur?' cur':''}${ok?'':' off'}" data-k="${esc(c.key)}" title="${esc(tip)}"><i class="dot" aria-hidden="true"></i><span class="pt">${has(c.start)?hms(c.start):esc(short(baseName(c.name)))}</span><span class="pd">${has(c.dur)?mmss(c.dur):c.bad?'durée ?':'…'}</span>${c.conv?'<span class="pf">'+esc(((/\.([^.]+)$/.exec(c.name)||['',''])[1]).toUpperCase())+'</span>':''}${d==='Oui'?'<span class="pdisc">Discontinuité</span>':''}${c.notes.length?`<span class="pn" aria-label="${plural(c.notes.length,'constat')}">${c.notes.length}</span>`:s==='ras'?'<span class="pr">Ras</span>':''}</button></li>`;
   }
   $('plist').innerHTML=html;
 }
@@ -700,8 +890,10 @@ function renderCounts(){
 }
 function renderClip(){
   const c=cv(),notes=c?c.notes.slice().sort((a,b)=>a.t-b.t):[],e=c?endOf(c):null;
-  $('cName').textContent=c?baseName(c.name):'Aucun clip';
-  $('cMeta').textContent=c?[camLabel(c),frDate(c.date),has(c.start)?hms(c.start)+(e!=null?' → '+hms(e):''):'',has(c.dur)?mmss(c.dur):''].filter(Boolean).join(' · '):'Ajoutez les clips d\'une caméra (fichiers ou dossier) pour commencer.';
+  $('cName').textContent=c?baseName(c.name):'Aucun clip sélectionné';
+  $('cfile').textContent=c?baseName(c.name):'Aucun clip sélectionné';
+  const meta=c?[c.cam!=null?'Caméra '+c.cam:'',frDate(c.date),has(c.start)?hms(c.start)+(e!=null?' → '+hms(e):''):'',has(c.dur)?mmss(c.dur):''].filter(Boolean):[];
+  $('cMeta').textContent=!c?'':c.cam==null&&!c.date&&!has(c.start)?'Nom non reconnu : renseignez Caméra, Date et Heure de début'+(meta.length?' · '+meta.join(' · '):''):meta.join(' · ');
   const ks=order.filter(k=>files.has(k)),i=ks.indexOf(cur);
   $('cpos').textContent=i>=0?'Clip '+(i+1)+' / '+ks.length:ks.length?plural(ks.length,'clip')+' prêt'+(ks.length>1?'s':''):'';
   const nStored=Object.keys(S.clips).length,r=$('resume');
@@ -710,8 +902,9 @@ function renderClip(){
   const s=c?st(c):'none';
   $('stDot').className='dot st-'+s;$('stL').textContent=c?ST_L[s]:'Aucun clip sélectionné';$('unras').hidden=!(c&&c.ras&&!c.notes.length);
   $('cnt').textContent=c&&notes.length?plural(notes.length,'constat')+' sur ce clip':'Constats du clip';
+  const force=!c||fieldsKey!==c.key;fieldsKey=c?c.key:null;
   for(const [id,val] of [['ccam',c&&c.cam!=null?String(c.cam):''],['cdate',c?c.date||'':''],['cstart',c&&has(c.start)?hms(c.start):'']]){
-    const el=$(id);el.disabled=!c;if(document.activeElement!==el){el.value=val;el.removeAttribute('aria-invalid')}
+    const el=$(id);el.disabled=!c;if(force||document.activeElement!==el){el.value=val;el.removeAttribute('aria-invalid')}
   }
   if($('cstart').getAttribute('aria-invalid')!=='true')$('cinfo').textContent=c?'Fin '+(e!=null?hms(e):'—')+' · Durée '+(has(c.dur)?mmss(c.dur):c.bad?'inconnue':'…')+' · Discontinuité : '+(A.disc.get(c.key)||'—'):'';
   $('rows').innerHTML=notes.map(n=>`<tr data-id="${esc(n.id)}"><td><button class="tc" title="Revenir à ce passage">${fmt(n.t)}</button></td><td class="hc">${esc(clockOf(c,n.t)||'—')}</td><td class="tx">${esc(n.text)}</td><td class="act"><button data-a="e">Modifier</button><button data-a="d">Supprimer</button></td></tr>`).join('');
@@ -757,8 +950,8 @@ $('clear').onclick=()=>{
   if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Confirmer : retirer tous les clips, statuts et constats';clearT=setTimeout(reset,4000);return}
   clearTimeout(clearT);reset();
   const saved=S.clips,savedF=new Map(files),savedCur=cur;
-  S.clips={};files.clear();cur=null;S.last=null;pending=null;editing=null;txt.value='';updToQuick();unloadVideo();persist();render();showCap();updTime();
-  toast('Liste vidée','Annuler',()=>{S.clips=saved;for(const [k,f] of savedF)files.set(k,f);persist();if(savedCur&&files.has(savedCur))loadClip(savedCur,false);else{cur=savedCur;render()}});
+  ffReset();S.clips={};files.clear();cur=null;fieldsKey=null;S.last=null;pending=null;editing=null;txt.value='';updToQuick();unloadVideo();persist();render();showCap();updTime();
+  toast('Liste vidée','Annuler',()=>{S.clips=saved;for(const [k,f] of savedF)files.set(k,f);persist();if(savedCur&&files.has(savedCur))loadClip(savedCur,false);else render();ffInfoAll()});
 };
 
 /* Export : Synthèse Intermarché (1 ligne par clip) et Détaillé (1 ligne par constat) */
@@ -840,7 +1033,7 @@ const qText=x=>(x.text||'').trim()||(x.label||'').trim();
 let menuOpen=false;
 function renderChips(){
   const q=S.quick,more=q.length-QMAX;
-  $('qchips').innerHTML=q.length?q.slice(0,QMAX).map((x,i)=>`<span class="chipw" data-i="${i}"><button class="chip" data-i="${i}" title="${esc(qText(x))} · touche ${i+1}"><b>${i+1}</b><span>${esc(qLabel(x))}</span></button><button class="chx" data-x="${i}" title="Supprimer ce raccourci" aria-label="Supprimer le raccourci « ${esc(qLabel(x))} »">${XSVG}</button></span>`).join(''):'<span class="qnone">Aucun constat rapide : créez-en avec « Éditer les raccourcis ».</span>';
+  $('qchips').innerHTML=q.length?q.slice(0,QMAX).map((x,i)=>`<span class="chipw" data-i="${i}"><button class="chip" data-i="${i}" title="${esc(qText(x))} · touche ${i+1}"><b>${i+1}</b><span>${esc(qLabel(x))}</span></button><button class="chx" data-x="${i}" title="Supprimer ce raccourci" aria-label="Supprimer le raccourci « ${esc(qLabel(x))} »">${XSVG}</button></span>`).join(''):'<span class="qnone">Aucun constat rapide pour l\'instant : utilisez « + Mettre en raccourci » ou « Éditer les raccourcis ».</span>';
   $('qmw').hidden=more<=0;
   $('qmore').firstChild.textContent='Plus de raccourcis (+'+Math.max(0,more)+')';
   if(more<=0)closeMenu();else if(menuOpen)renderMenu();
@@ -896,10 +1089,19 @@ $('toQuick').addEventListener('click',()=>{
 function renderQList(){
   const q=S.quick;
   $('qlist').innerHTML=q.map((x,i)=>`<li data-id="${esc(x.id)}"><span class="qn">${i<9?i+1:''}</span><div class="qf"><input class="qi-l" value="${esc(x.label||'')}" maxlength="40" placeholder="Libellé du bouton (facultatif)" aria-label="Libellé du raccourci ${i+1}"><textarea class="qi-t" rows="2" placeholder="Texte du constat" aria-label="Texte du raccourci ${i+1}">${esc(x.text||'')}</textarea></div><div class="qa"><button data-q="up" aria-label="Monter"${i?'':' disabled'}>↑</button><button data-q="down" aria-label="Descendre"${i<q.length-1?'':' disabled'}>↓</button><button data-q="del" class="qdel">Supprimer</button></div></li>`).join('');
-  $('qempty').hidden=q.length>0;$('qseed').hidden=!S.qseed;
+  $('qempty').hidden=q.length>0;$('qclear').hidden=!q.length;
 }
-const qTouched=()=>{if(S.qseed){S.qseed=false;$('qseed').hidden=true}};
-$('qedit').onclick=()=>{closeMenu();renderQList();qdlg.showModal();if(!S.quick.length)$('qnt').focus()};
+const qTouched=()=>{S.qseed=false};
+let qclrT=0,qsaved=null;
+const qclrReset=()=>{const b=$('qclear');b.classList.remove('arm');b.textContent='Tout effacer'};
+$('qedit').onclick=()=>{closeMenu();qsaved=null;$('qcmsg').hidden=true;qclrReset();renderQList();qdlg.showModal();if(!S.quick.length)$('qnt').focus()};
+$('qclear').onclick=()=>{
+  const b=$('qclear');
+  if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Confirmer : effacer les '+plural(S.quick.length,'raccourci');qclrT=setTimeout(qclrReset,4000);return}
+  clearTimeout(qclrT);qclrReset();qsaved=S.quick.slice();S.quick=[];qTouched();persist();renderQList();renderChips();
+  $('qcmsg').hidden=false;$('qnl').focus();
+};
+$('qundo').onclick=()=>{if(qsaved){S.quick=qsaved;qsaved=null;persist();renderQList();renderChips()}$('qcmsg').hidden=true};
 $('qlist').addEventListener('input',e=>{
   const li=e.target.closest('li'),x=li&&S.quick.find(q=>q.id===li.dataset.id);if(!x)return;
   if(e.target.classList.contains('qi-l'))x.label=e.target.value;else x.text=e.target.value;
@@ -1021,13 +1223,13 @@ for(const zone of [stage,$('plwrap')]){
 document.addEventListener('click',e=>{const b=e.target.closest('button,input[type=checkbox],input[type=range]');if(b&&e.detail>0&&document.activeElement===b)b.blur()});
 document.addEventListener('keydown',e=>{
   if(document.body.classList.contains('locked')||qdlg.open||accdlg.open)return;
-  const tg=e.target,tag=tg.tagName,k=e.key;
+  const trg=e.target,tag=trg.tagName,k=e.key;
   if(k==='Escape'&&menuOpen){e.preventDefault();closeMenu(true);return}
-  if(tg===txt){if(k==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();commit()}else if(k==='Escape'){e.preventDefault();finish()}return}
-  if(tag==='LABEL'&&(k==='Enter'||k===' ')){e.preventDefault();tg.click();return}
+  if(trg===txt){if(k==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();commit()}else if(k==='Escape'){e.preventDefault();finish()}return}
+  if(tag==='LABEL'&&(k==='Enter'||k===' ')){e.preventDefault();trg.click();return}
   if(tag==='BUTTON'&&(k==='Enter'||k===' '))return;
-  if(tg===rateEl&&/^(Arrow|Home|End|Page)/.test(k))return;
-  if((tag==='INPUT'&&tg.type!=='range'&&tg.type!=='checkbox')||tag==='SELECT'||tag==='TEXTAREA'||tg.isContentEditable)return;
+  if(trg===rateEl&&/^(Arrow|Home|End|Page)/.test(k))return;
+  if((tag==='INPUT'&&trg.type!=='range'&&trg.type!=='checkbox')||tag==='SELECT'||tag==='TEXTAREA'||trg.isContentEditable)return;
   /* Clips : Page suivante / précédente, ou Alt + flèches */
   if(k==='PageDown'||(e.altKey&&k==='ArrowRight')){e.preventDefault();go(1);return}
   if(k==='PageUp'||(e.altKey&&k==='ArrowLeft')){e.preventDefault();go(-1);return}
